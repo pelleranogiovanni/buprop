@@ -4,8 +4,8 @@ namespace App\Services;
 
 use App\Models\Listing;
 use App\Models\SearchPreference;
+use App\Support\Ollama;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Throwable;
@@ -24,14 +24,12 @@ class ComparisonAiService
     {
         $config = config('services.ollama');
 
-        if (empty($config['key'])) {
+        if (! Ollama::isConfigured($config)) {
             return $this->comparisonService->fallbackAnalysis($listings, $preference, $fit);
         }
 
         try {
-            $response = Http::timeout($config['timeout'] ?? 25)
-                ->withToken($config['key'])
-                ->acceptJson()
+            $response = Ollama::request($config)
                 ->post($config['url'], [
                     'model' => $config['model'],
                     'system' => $this->systemPrompt(),

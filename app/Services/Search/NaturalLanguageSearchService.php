@@ -3,9 +3,9 @@
 namespace App\Services\Search;
 
 use App\Models\Neighborhood;
+use App\Support\Ollama;
 use App\Support\SearchCatalog;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Throwable;
@@ -72,16 +72,14 @@ class NaturalLanguageSearchService
     {
         $config = config('services.ollama');
 
-        if (empty($config['key'])) {
+        if (! Ollama::isConfigured($config)) {
             return null;
         }
 
         $neighborhoods = Neighborhood::query()->orderBy('name')->pluck('name', 'neighborhood_id');
 
         try {
-            $response = Http::timeout($config['timeout'] ?? 25)
-                ->withToken($config['key'])
-                ->acceptJson()
+            $response = Ollama::request($config)
                 ->post($config['url'], [
                     'model'   => $config['model'],
                     'system'  => $this->systemPrompt($neighborhoods->values()->all()),

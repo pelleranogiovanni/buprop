@@ -3,7 +3,7 @@
 namespace App\Console\Commands;
 
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\Http;
+use App\Support\Ollama;
 use Illuminate\Support\Str;
 use Throwable;
 
@@ -24,19 +24,20 @@ class OllamaCheckCommand extends Command
 
         $this->line('URL:     '.$config['url']);
         $this->line('Modelo:  '.$model);
+        $this->line('Destino: '.(Ollama::isCloud((string) $config['url']) ? 'Ollama Cloud' : 'Ollama propio (local)'));
         $this->line('API key: '.(empty($config['key']) ? 'NO cargada' : 'cargada ('.strlen((string) $config['key']).' caracteres)'));
         $this->line('Timeout: '.($config['timeout'] ?? 25).' s');
         $this->newLine();
 
-        if (empty($config['key'])) {
-            $this->error('Sin OLLAMA_API_KEY la app usa siempre las reglas. Revisá el .env y corré php artisan config:clear.');
+        if (! Ollama::isConfigured($config)) {
+            $this->error('Ollama Cloud necesita OLLAMA_API_KEY: sin ella la app usa siempre las reglas. Revisá el .env y corré php artisan config:clear.');
 
             return self::FAILURE;
         }
 
         $tagsUrl = Str::beforeLast($config['url'], '/').'/tags';
         try {
-            $tags = Http::timeout(15)->withToken($config['key'])->acceptJson()->get($tagsUrl);
+            $tags = Ollama::request($config, 15)->get($tagsUrl);
             if ($tags->successful()) {
                 $names = collect($tags->json('models', []))->pluck('name')->filter()->values();
                 $this->info("Modelos disponibles ({$names->count()}): ".$names->implode(', '));
@@ -55,9 +56,7 @@ class OllamaCheckCommand extends Command
         $started = microtime(true);
 
         try {
-            $response = Http::timeout($config['timeout'] ?? 25)
-                ->withToken($config['key'])
-                ->acceptJson()
+            $response = Ollama::request($config)
                 ->post($config['url'], [
                     'model'  => $model,
                     'prompt' => 'Respondé sólo con la palabra: ok',

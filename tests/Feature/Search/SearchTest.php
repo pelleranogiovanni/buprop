@@ -415,6 +415,18 @@ it('HU-008.CA2 usa los criterios estructurados que devuelve Ollama y los valida'
     Http::assertSentCount(1);
 });
 
+it('HU-008.CA2 funciona con un Ollama local sin API key', function () {
+    config(['services.ollama.key' => null, 'services.ollama.url' => 'http://localhost:11434/api/generate']);
+    Http::fake(['localhost:11434/*' => Http::response(['response' => json_encode(['property_type' => 'apartment'])])]);
+
+    $this->get(route('properties.index', ['q' => 'algo para vivir solo']))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('interpretation.source', 'ai')
+            ->where('filters.property_type', 'apartment'));
+
+    Http::assertSent(fn ($request) => ! $request->hasHeader('Authorization'));
+});
+
 it('HU-008.CA2 si Ollama falla usa las reglas de interpretación', function () {
     config(['services.ollama.key' => 'test-key', 'services.ollama.url' => 'https://ollama.test/api/generate']);
     Http::fake(['ollama.test/*' => Http::response('error', 500)]);
