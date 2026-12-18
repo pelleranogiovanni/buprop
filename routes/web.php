@@ -24,7 +24,7 @@ Route::post('/comparisons/analysis', [\App\Http\Controllers\ComparisonController
 
 // Auth routes
 Route::get('/register', [\App\Http\Controllers\Auth\RegisterController::class, 'showRegistrationForm'])->name('register');
-Route::post('/register', [\App\Http\Controllers\Auth\RegisterController::class, 'register']);
+Route::post('/register', [\App\Http\Controllers\Auth\RegisterController::class, 'register'])->name('register.store');
 Route::post('/logout', function () {
     Auth::logout();
     return redirect()->route('home');
