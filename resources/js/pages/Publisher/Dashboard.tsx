@@ -64,7 +64,7 @@ interface PublisherDashboardProps {
 }
 
 type PageProps = SharedData & {
-    flash?: { submittedListing?: { listing_id: string; title: string } | null }
+    flash?: { submittedListing?: { listing_id: string; title: string } | null; success?: string | null }
 }
 
 const CONTAINER = 'mx-auto w-full max-w-[1200px] px-6'
@@ -76,6 +76,7 @@ export default function PublisherDashboard({
     // El modal se abre con el flash de "enviada a revisión" y se cierra recordando ese flash.
     const [closedFlash, setClosedFlash] = useState<unknown>(null)
     const submittedTitle = flash?.submittedListing && closedFlash !== flash ? flash.submittedListing.title : null
+    const successMessage = flash?.success && closedFlash !== flash ? flash.success : null
     const [search, setSearch] = useState(filters.search)
     const firstRender = useRef(true)
 
@@ -121,6 +122,15 @@ export default function PublisherDashboard({
                 </div>
 
                 <main className={`${CONTAINER} flex flex-1 flex-col gap-6 py-9`}>
+                    {successMessage && (
+                        <div className="flex items-center gap-3 rounded-[10px] border border-[#BBF7D0] bg-[#F0FDF4] px-4 py-3 text-[14px] text-[#15803D]">
+                            <CircleCheck className="h-4 w-4 shrink-0" />
+                            <span className="flex-1">{successMessage}</span>
+                            <button type="button" onClick={() => setClosedFlash(flash)} aria-label="Cerrar" className="text-[#15803D]/70 hover:text-[#15803D]">
+                                <X className="h-4 w-4" />
+                            </button>
+                        </div>
+                    )}
                     {/* Encabezado */}
                     <div className="flex flex-wrap items-start justify-between gap-4">
                         <div className="flex flex-col gap-1.5">

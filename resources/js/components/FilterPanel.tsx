@@ -9,18 +9,23 @@ interface Neighborhood {
   name: string
 }
 
+interface PanelFilters {
+  operation_type?: string
+  property_type?: string
+  neighborhood_id?: string
+  min_price?: number | string
+  max_price?: number | string
+  rooms?: number | string
+  bedrooms?: number | string
+  bathrooms?: number | string
+  min_m2?: number | string
+  available_from?: string
+  features?: string[]
+  sort?: string
+}
+
 interface FilterPanelProps {
-  initialFilters?: {
-    operation_type?: string
-    property_type?: string
-    neighborhood_id?: string
-    min_price?: string
-    max_price?: string
-    bedrooms?: string
-    q?: string
-    sort?: string
-    features?: string[]
-  }
+  initialFilters?: PanelFilters
   neighborhoods?: Neighborhood[]
   basePath?: string
 }
@@ -28,18 +33,51 @@ interface FilterPanelProps {
 const PROPERTY_TYPES = [
   { value: 'house', label: 'Casa' },
   { value: 'apartment', label: 'Departamento' },
-  { value: 'commercial', label: 'Oficina / Local' },
+  { value: 'commercial', label: 'Local comercial' },
 ]
 
-const BEDROOM_OPTIONS = ['1', '2', '3', '4']
-
+// Mismas claves que App\Support\SearchCatalog::FEATURES (HU-007 CA5).
 const FEATURE_OPTIONS = [
-  { value: 'garage', label: 'Garaje / Cochera' },
-  { value: 'pool', label: 'Pileta / Piscina' },
+  { value: 'patio', label: 'Patio' },
+  { value: 'garage', label: 'Garaje / cochera' },
+  { value: 'pets', label: 'Apto mascotas' },
+  { value: 'family', label: 'Apto grupo familiar' },
+  { value: 'pool', label: 'Pileta / piscina' },
   { value: 'air_conditioning', label: 'Aire acondicionado' },
   { value: 'furnished', label: 'Amueblado' },
-  { value: 'pets', label: 'Apto mascotas' },
 ]
+
+const asText = (value?: number | string) => (value === undefined || value === null ? '' : String(value))
+
+function CountRow({ label, options, value, onChange }: {
+  label: string
+  options: string[]
+  value: string
+  onChange: (value: string) => void
+}) {
+  return (
+    <div className="flex flex-col gap-2">
+      <span className="text-[13px] font-semibold text-foreground">{label}</span>
+      <div className="flex gap-2">
+        {options.map((n, index) => (
+          <button
+            key={n}
+            type="button"
+            onClick={() => onChange(value === n ? '' : n)}
+            className={cn(
+              'h-9 min-w-9 rounded-md border px-2 text-sm font-medium transition-colors',
+              value === n
+                ? 'border-primary bg-primary text-white'
+                : 'border-border bg-background text-foreground hover:border-primary/50',
+            )}
+          >
+            {index === options.length - 1 ? `${n}+` : n}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
 
 export function FilterPanel({
   initialFilters = {},
@@ -49,46 +87,42 @@ export function FilterPanel({
   const [op, setOp] = useState(initialFilters.operation_type ?? '')
   const [propType, setPropType] = useState(initialFilters.property_type ?? '')
   const [neighborhoodId, setNeighborhoodId] = useState(initialFilters.neighborhood_id ?? '')
-  const [minPrice, setMinPrice] = useState(initialFilters.min_price ?? '')
-  const [maxPrice, setMaxPrice] = useState(initialFilters.max_price ?? '')
-  const [bedrooms, setBedrooms] = useState(initialFilters.bedrooms ?? '')
+  const [minPrice, setMinPrice] = useState(asText(initialFilters.min_price))
+  const [maxPrice, setMaxPrice] = useState(asText(initialFilters.max_price))
+  const [rooms, setRooms] = useState(asText(initialFilters.rooms))
+  const [bedrooms, setBedrooms] = useState(asText(initialFilters.bedrooms))
+  const [bathrooms, setBathrooms] = useState(asText(initialFilters.bathrooms))
+  const [minM2, setMinM2] = useState(asText(initialFilters.min_m2))
+  const [availableFrom, setAvailableFrom] = useState(initialFilters.available_from ?? '')
   const [features, setFeatures] = useState<string[]>(
     Array.isArray(initialFilters.features) ? initialFilters.features : []
   )
 
-  const toggleOp = (value: string) => setOp(prev => (prev === value ? '' : value))
-  const toggleType = (value: string) => setPropType(prev => (prev === value ? '' : value))
-  const toggleBedrooms = (value: string) => setBedrooms(prev => (prev === value ? '' : value))
   const toggleFeature = (value: string) =>
-    setFeatures(prev =>
-      prev.includes(value) ? prev.filter(f => f !== value) : [...prev, value]
-    )
+    setFeatures(prev => (prev.includes(value) ? prev.filter(f => f !== value) : [...prev, value]))
 
+  // Los filtros manuales reemplazan a la frase: lo que se interpretó ya está cargado acá.
   const handleApply = () => {
     const params: Record<string, string | string[]> = {}
-    if (initialFilters.q) params.q = initialFilters.q
     if (initialFilters.sort) params.sort = initialFilters.sort
     if (op) params.operation_type = op
     if (propType) params.property_type = propType
-    if (neighborhoodId && neighborhoodId !== 'all') params.neighborhood_id = neighborhoodId
+    if (neighborhoodId) params.neighborhood_id = neighborhoodId
     if (minPrice) params.min_price = minPrice
     if (maxPrice) params.max_price = maxPrice
+    if (rooms) params.rooms = rooms
     if (bedrooms) params.bedrooms = bedrooms
+    if (bathrooms) params.bathrooms = bathrooms
+    if (minM2) params.min_m2 = minM2
+    if (availableFrom) params.available_from = availableFrom
     if (features.length > 0) params.features = features
     router.get(basePath, params)
   }
 
-  const handleClear = () => {
-    setOp('')
-    setPropType('')
-    setNeighborhoodId('')
-    setMinPrice('')
-    setMaxPrice('')
-    setBedrooms('')
-    setFeatures([])
-    const params = initialFilters.q ? { q: initialFilters.q } : {}
-    router.get(basePath, params)
-  }
+  const handleClear = () => router.get(basePath, {})
+
+  const inputClass =
+    'h-9 w-full rounded-md border border-border bg-background px-3 text-sm outline-none placeholder:text-muted-foreground focus:border-primary'
 
   return (
     <div className="w-[280px] shrink-0 overflow-hidden rounded-lg border border-border bg-card">
@@ -107,27 +141,17 @@ export function FilterPanel({
         </button>
       </div>
 
-      {/* Sections */}
       <div className="flex flex-col divide-y divide-border">
         {/* Tipo de operación */}
         <div className="flex flex-col gap-3 px-5 py-4">
           <span className="text-[13px] font-semibold text-foreground">Tipo de operación</span>
           {[
-            { value: 'sale', label: 'Venta' },
             { value: 'rent', label: 'Alquiler' },
+            { value: 'sale', label: 'Venta' },
           ].map(({ value, label }) => (
             <div key={value} className="flex items-center gap-2.5">
-              <Checkbox
-                id={`op-${value}`}
-                checked={op === value}
-                onCheckedChange={() => toggleOp(value)}
-              />
-              <label
-                htmlFor={`op-${value}`}
-                className="cursor-pointer select-none text-sm text-foreground"
-              >
-                {label}
-              </label>
+              <Checkbox id={`op-${value}`} checked={op === value} onCheckedChange={() => setOp(prev => (prev === value ? '' : value))} />
+              <label htmlFor={`op-${value}`} className="cursor-pointer select-none text-sm text-foreground">{label}</label>
             </div>
           ))}
         </div>
@@ -137,17 +161,8 @@ export function FilterPanel({
           <span className="text-[13px] font-semibold text-foreground">Tipo de propiedad</span>
           {PROPERTY_TYPES.map(({ value, label }) => (
             <div key={value} className="flex items-center gap-2.5">
-              <Checkbox
-                id={`type-${value}`}
-                checked={propType === value}
-                onCheckedChange={() => toggleType(value)}
-              />
-              <label
-                htmlFor={`type-${value}`}
-                className="cursor-pointer select-none text-sm text-foreground"
-              >
-                {label}
-              </label>
+              <Checkbox id={`type-${value}`} checked={propType === value} onCheckedChange={() => setPropType(prev => (prev === value ? '' : value))} />
+              <label htmlFor={`type-${value}`} className="cursor-pointer select-none text-sm text-foreground">{label}</label>
             </div>
           ))}
         </div>
@@ -156,16 +171,10 @@ export function FilterPanel({
         {neighborhoods.length > 0 && (
           <div className="flex flex-col gap-3 px-5 py-4">
             <span className="text-[13px] font-semibold text-foreground">Zona / Barrio</span>
-            <select
-              value={neighborhoodId}
-              onChange={e => setNeighborhoodId(e.target.value)}
-              className="h-9 w-full rounded-md border border-border bg-background px-3 text-sm text-foreground outline-none focus:border-primary"
-            >
+            <select value={neighborhoodId} onChange={e => setNeighborhoodId(e.target.value)} className={inputClass}>
               <option value="">Todos los barrios</option>
               {neighborhoods.map(n => (
-                <option key={n.neighborhood_id} value={n.neighborhood_id}>
-                  {n.name}
-                </option>
+                <option key={n.neighborhood_id} value={n.neighborhood_id}>{n.name}</option>
               ))}
             </select>
           </div>
@@ -175,42 +184,28 @@ export function FilterPanel({
         <div className="flex flex-col gap-3 px-5 py-4">
           <span className="text-[13px] font-semibold text-foreground">Rango de precio</span>
           <div className="flex flex-col gap-2">
-            <input
-              type="number"
-              value={minPrice}
-              onChange={e => setMinPrice(e.target.value)}
-              placeholder="Precio mínimo"
-              className="h-9 w-full rounded-md border border-border bg-background px-3 text-sm outline-none placeholder:text-muted-foreground focus:border-primary"
-            />
-            <input
-              type="number"
-              value={maxPrice}
-              onChange={e => setMaxPrice(e.target.value)}
-              placeholder="Precio máximo"
-              className="h-9 w-full rounded-md border border-border bg-background px-3 text-sm outline-none placeholder:text-muted-foreground focus:border-primary"
-            />
+            <input type="number" min={0} value={minPrice} onChange={e => setMinPrice(e.target.value)} placeholder="Precio mínimo" className={inputClass} />
+            <input type="number" min={0} value={maxPrice} onChange={e => setMaxPrice(e.target.value)} placeholder="Precio máximo" className={inputClass} />
           </div>
         </div>
 
-        {/* Dormitorios */}
+        {/* Ambientes, dormitorios y baños (HU-007 CA4) */}
+        <div className="flex flex-col gap-4 px-5 py-4">
+          <CountRow label="Ambientes" options={['1', '2', '3', '4']} value={rooms} onChange={setRooms} />
+          <CountRow label="Dormitorios" options={['1', '2', '3', '4']} value={bedrooms} onChange={setBedrooms} />
+          <CountRow label="Baños" options={['1', '2', '3']} value={bathrooms} onChange={setBathrooms} />
+        </div>
+
+        {/* Superficie y fecha (HU-007 CA5) */}
         <div className="flex flex-col gap-3 px-5 py-4">
-          <span className="text-[13px] font-semibold text-foreground">Dormitorios</span>
-          <div className="flex gap-2">
-            {BEDROOM_OPTIONS.map(n => (
-              <button
-                key={n}
-                type="button"
-                onClick={() => toggleBedrooms(n)}
-                className={cn(
-                  'h-9 min-w-9 rounded-md border px-2 text-sm font-medium transition-colors',
-                  bedrooms === n
-                    ? 'border-primary bg-primary text-white'
-                    : 'border-border bg-background text-foreground hover:border-primary/50',
-                )}
-              >
-                {n === '4' ? '4+' : n}
-              </button>
-            ))}
+          <div className="flex flex-col gap-1.5">
+            <span className="text-[13px] font-semibold text-foreground">Metros cuadrados mínimos</span>
+            <input type="number" min={1} value={minM2} onChange={e => setMinM2(e.target.value)} placeholder="Ej: 80" className={inputClass} />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <span className="text-[13px] font-semibold text-foreground">Disponible desde</span>
+            <input type="date" value={availableFrom} onChange={e => setAvailableFrom(e.target.value)} className={inputClass} />
+            <span className="text-[11px] text-muted-foreground">Muestra las que ya están disponibles a esa fecha.</span>
           </div>
         </div>
 
@@ -219,23 +214,13 @@ export function FilterPanel({
           <span className="text-[13px] font-semibold text-foreground">Características</span>
           {FEATURE_OPTIONS.map(({ value, label }) => (
             <div key={value} className="flex items-center gap-2.5">
-              <Checkbox
-                id={`feat-${value}`}
-                checked={features.includes(value)}
-                onCheckedChange={() => toggleFeature(value)}
-              />
-              <label
-                htmlFor={`feat-${value}`}
-                className="cursor-pointer select-none text-sm text-foreground"
-              >
-                {label}
-              </label>
+              <Checkbox id={`feat-${value}`} checked={features.includes(value)} onCheckedChange={() => toggleFeature(value)} />
+              <label htmlFor={`feat-${value}`} className="cursor-pointer select-none text-sm text-foreground">{label}</label>
             </div>
           ))}
         </div>
       </div>
 
-      {/* Footer */}
       <div className="px-5 py-4">
         <button
           type="button"

@@ -9,7 +9,7 @@ import {
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Link, router } from "@inertiajs/react"
-import { Menu, User, LogOut, Settings, LayoutGrid } from "lucide-react"
+import { Menu, User, LogOut, Settings, LayoutGrid, SlidersHorizontal } from "lucide-react"
 import { useState } from "react"
 import { useInitials } from "@/hooks/use-initials"
 
@@ -85,6 +85,14 @@ export function AuthenticatedHeader({ user }: AuthenticatedHeaderProps) {
                                     Mi panel
                                 </Link>
                             </DropdownMenuItem>
+                            {user.roles?.some(role => role.name === "tenant") && (
+                                <DropdownMenuItem asChild>
+                                    <Link href="/preferencias">
+                                        <SlidersHorizontal className="size-4" />
+                                        Mis preferencias
+                                    </Link>
+                                </DropdownMenuItem>
+                            )}
                             <DropdownMenuItem asChild>
                                 <Link href="/settings/profile">
                                     <User className="size-4" />

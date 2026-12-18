@@ -1,7 +1,7 @@
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Link } from "@inertiajs/react"
-import { MapPin, Bed, Bath, Maximize2, GitCompare, Check } from "lucide-react"
+import { MapPin, Bed, Bath, Maximize2, GitCompare, Check, Sparkles } from "lucide-react"
 import { useCompare } from "@/contexts/CompareContext"
 import { cn } from "@/lib/utils"
 
@@ -20,6 +20,8 @@ interface Property {
   neighborhood_name?: string
   publisher_name: string
   cover_image?: string
+  // Compatibilidad con las preferencias del interesado (HU-006 CA5).
+  match?: { score: number; total: number; compatible: boolean } | null
 }
 
 interface PropertyCardProps {
@@ -81,6 +83,15 @@ export function PropertyCard({ property, status = 'active', showCompare = false 
           </Badge>
         </div>
 
+        {property.match?.compatible && (
+          <div className="absolute right-3 top-3">
+            <span className="flex items-center gap-1 rounded-full bg-[#DCFCE7] px-2.5 py-1 text-[11px] font-semibold text-[#15803D]">
+              <Sparkles className="h-3 w-3" />
+              Compatible con tus preferencias
+            </span>
+          </div>
+        )}
+
         {/* Price overlay — bottom-left */}
         <div className="absolute bottom-3 left-3">
           <span className="rounded-lg bg-black/80 px-3 py-1.5 text-base font-bold text-white">
@@ -97,6 +108,12 @@ export function PropertyCard({ property, status = 'active', showCompare = false 
             {typeLabel} en {property.neighborhood_name || property.city_name}
           </h3>
         </Link>
+
+        {property.match && property.match.total > 0 && (
+          <span className="text-[11px] text-muted-foreground">
+            Coincide en {property.match.score} de {property.match.total} de tus preferencias
+          </span>
+        )}
 
         {/* Location */}
         <div className="flex items-center gap-1.5">

@@ -31,6 +31,7 @@ interface Property {
 
 interface HomeProps {
   featuredListings: Property[]
+  neighborhoods: Array<{ neighborhood_id: string; name: string }>
   auth: {
     user?: {
       id: number
@@ -66,7 +67,7 @@ const BENEFITS = [
   },
 ]
 
-export default function Home({ featuredListings, auth }: HomeProps) {
+export default function Home({ featuredListings, neighborhoods, auth }: HomeProps) {
   const [heroQuery, setHeroQuery] = useState('')
   const filtersBarRef = useRef<HTMLDivElement>(null)
 
@@ -150,7 +151,7 @@ export default function Home({ featuredListings, auth }: HomeProps) {
 
         {/* ── Quick Filters Bar ── */}
         <div ref={filtersBarRef}>
-          <QuickFiltersBar neighborhoods={[]} targetPath="/properties" />
+          <QuickFiltersBar neighborhoods={neighborhoods} targetPath="/properties" />
         </div>
 
         {/* ── Benefits ── */}

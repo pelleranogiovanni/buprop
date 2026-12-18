@@ -19,7 +19,7 @@ class LoginResponse implements LoginResponseContract
                 return redirect()->route('onboarding.preferences');
             }
 
-            return redirect()->intended(route('properties.index'));
+            return redirect()->intended(route('dashboard'));
         }
 
         return redirect()->intended(config('fortify.home', '/'));

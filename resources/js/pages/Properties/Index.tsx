@@ -1,12 +1,11 @@
 import { useRef } from 'react'
 import { useState } from 'react'
 import { Head, router } from '@inertiajs/react'
-import { Sparkles, Search, SlidersHorizontal, ListFilter } from 'lucide-react'
+import { Sparkles, Search, SlidersHorizontal, ListFilter, Lightbulb, X } from 'lucide-react'
 import { PublicHeader } from '@/components/PublicHeader'
 import { AuthenticatedHeader } from '@/components/AuthenticatedHeader'
 import { PublicFooter } from '@/components/PublicFooter'
 import { PropertyGrid } from '@/components/PropertyGrid'
-import { SearchCriteriaChips } from '@/components/SearchCriteriaChips'
 import { ComparisonBar } from '@/components/ComparisonBar'
 import { FilterPanel } from '@/components/FilterPanel'
 import { cn } from '@/lib/utils'
@@ -16,8 +15,17 @@ interface Neighborhood {
   name: string
 }
 
+interface Match {
+  score: number
+  total: number
+  percent: number
+  compatible: boolean
+  matched: string[]
+}
+
 interface Property {
   listing_id: string
+  match?: Match | null
   operation_type: string
   price: number
   currency: string
@@ -42,22 +50,42 @@ interface PaginatedListings {
   links: Array<{ url: string | null; label: string; active: boolean }>
 }
 
-interface Filters {
+export interface SearchFiltersState {
   operation_type?: string
   property_type?: string
   neighborhood_id?: string
-  min_price?: string
-  max_price?: string
-  bedrooms?: string
-  q?: string
-  sort?: string
+  min_price?: number
+  max_price?: number
+  rooms?: number
+  bedrooms?: number
+  bathrooms?: number
+  min_m2?: number
+  available_from?: string
   features?: string[]
+  q?: string | null
+  sort?: string
+}
+
+interface Chip {
+  key: string
+  value: string | null
+  label: string
+}
+
+interface Interpretation {
+  understood: boolean
+  source: 'ai' | 'rules'
+  examples: string[]
 }
 
 interface PropertiesIndexProps {
   listings: PaginatedListings
   neighborhoods: Neighborhood[]
-  filters: Filters
+  filters: SearchFiltersState
+  chips: Chip[]
+  interpretation: Interpretation | null
+  hasPreferences: boolean
+  sorts: Record<string, string>
   auth: {
     user?: {
       id: number
@@ -69,31 +97,54 @@ interface PropertiesIndexProps {
   }
 }
 
-const SORT_OPTIONS = [
-  { value: 'newest', label: 'Más recientes' },
-  { value: 'price_asc', label: 'Menor precio' },
-  { value: 'relevance', label: 'Mayor coincidencia' },
-]
+// Parámetros de búsqueda sin la frase: al tocar un filtro o un chip, los criterios
+// interpretados pasan a ser filtros comunes (así no se vuelven a interpretar).
+function filterParams(filters: SearchFiltersState): Record<string, string | number | string[]> {
+  const params: Record<string, string | number | string[]> = {}
+  Object.entries(filters).forEach(([key, value]) => {
+    if (key === 'q' || value === null || value === undefined || value === '') return
+    if (Array.isArray(value) && value.length === 0) return
+    params[key] = value as string | number | string[]
+  })
+  return params
+}
 
 export default function PropertiesIndex({
   listings,
   neighborhoods,
   filters,
+  chips,
+  interpretation,
+  hasPreferences,
+  sorts,
   auth,
 }: PropertiesIndexProps) {
   const [searchQuery, setSearchQuery] = useState(filters.q ?? '')
   const activeSort = filters.sort ?? 'newest'
-  const hasActiveFilters = Object.entries(filters).some(([, v]) =>
-    Array.isArray(v) ? v.length > 0 : Boolean(v)
-  )
   const sidebarRef = useRef<HTMLDivElement>(null)
+  const sortOptions = Object.entries(sorts)
+    .filter(([value]) => value !== 'relevance' || hasPreferences)
+    .map(([value, label]) => ({ value, label }))
 
-  const handleSearch = () => {
-    router.get('/properties', { ...filters, q: searchQuery.trim() || undefined })
+  // Una búsqueda nueva en lenguaje natural arranca de cero (HU-008).
+  const runSearch = (phrase: string) => {
+    const q = phrase.trim()
+    router.get('/properties', q ? { q } : {})
   }
 
   const handleSort = (value: string) => {
-    router.get('/properties', { ...filters, sort: value }, { preserveScroll: true })
+    const params = filters.q ? { ...filterParams(filters), q: filters.q } : filterParams(filters)
+    router.get('/properties', { ...params, sort: value }, { preserveScroll: true })
+  }
+
+  const removeChip = (chip: Chip) => {
+    const next = { ...filters }
+    if (chip.key === 'features') {
+      next.features = (filters.features ?? []).filter(f => f !== chip.value)
+    } else {
+      delete next[chip.key as keyof SearchFiltersState]
+    }
+    router.get('/properties', filterParams(next), { preserveScroll: true })
   }
 
   return (
@@ -140,14 +191,14 @@ export default function PropertiesIndex({
                   type="text"
                   value={searchQuery}
                   onChange={e => setSearchQuery(e.target.value)}
-                  onKeyDown={e => e.key === 'Enter' && handleSearch()}
-                  placeholder="Casa en Villa Ángela · Alquiler · 2 dormitorios"
+                  onKeyDown={e => e.key === 'Enter' && runSearch(searchQuery)}
+                  placeholder="Ej: Casa en alquiler con 2 dormitorios, patio y hasta $300.000"
                   className="flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
                 />
               </div>
               <button
                 type="button"
-                onClick={handleSearch}
+                onClick={() => runSearch(searchQuery)}
                 className="flex items-center gap-2 bg-primary px-6 py-[14px] text-sm font-bold text-white transition-colors hover:bg-primary-hover"
                 style={{ borderRadius: '0 10px 10px 0' }}
               >
@@ -166,17 +217,54 @@ export default function PropertiesIndex({
               Usar filtros tradicionales
             </button>
 
-            {/* Active criteria chips */}
-            {hasActiveFilters && (
+            {/* Frase que no se pudo interpretar: ejemplos de uso (HU-008 CA4) */}
+            {interpretation && !interpretation.understood && (
+              <div className="flex flex-col gap-2 rounded-lg border border-[#FDE68A] bg-[#FFFBEB] px-4 py-3">
+                <div className="flex items-center gap-2 text-[13px] font-semibold text-[#92400E]">
+                  <Lightbulb className="h-4 w-4" />
+                  No pudimos interpretar tu búsqueda. Probá con frases como estas:
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {interpretation.examples.map(example => (
+                    <button
+                      key={example}
+                      type="button"
+                      onClick={() => { setSearchQuery(example); runSearch(example) }}
+                      className="rounded-full border border-[#FCD34D] bg-white px-3 py-1 text-[12px] text-[#92400E] hover:bg-[#FEF3C7]"
+                    >
+                      {example}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Criterios detectados o filtros aplicados (Fig. 14) */}
+            {chips.length > 0 && (
               <div className="flex flex-col gap-2.5">
                 <span className="text-[11px] font-semibold uppercase tracking-[0.5px] text-muted-foreground">
-                  Criterios detectados en tu búsqueda
+                  {interpretation?.understood ? 'Criterios detectados en tu búsqueda' : 'Filtros aplicados'}
                 </span>
-                <SearchCriteriaChips
-                  filters={filters}
-                  neighborhoods={neighborhoods}
-                  basePath="/properties"
-                />
+                <div className="flex flex-wrap items-center gap-2">
+                  {chips.map(chip => (
+                    <button
+                      key={`${chip.key}-${chip.value ?? ''}`}
+                      type="button"
+                      onClick={() => removeChip(chip)}
+                      className="flex items-center gap-1.5 rounded-full border border-primary/50 bg-primary-light px-3 py-[5px] transition-opacity hover:opacity-80"
+                    >
+                      <span className="text-xs font-semibold text-primary">{chip.label}</span>
+                      <X className="h-[11px] w-[11px] text-primary" />
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={() => { setSearchQuery(''); router.get('/properties') }}
+                    className="rounded-full px-2.5 py-[5px] text-xs text-muted-foreground transition-colors hover:text-foreground"
+                  >
+                    Limpiar
+                  </button>
+                </div>
               </div>
             )}
           </div>
@@ -189,7 +277,7 @@ export default function PropertiesIndex({
             className="flex w-full max-w-[1200px] items-start gap-6 px-6"
           >
             {/* FilterPanel sidebar */}
-            <FilterPanel initialFilters={filters} neighborhoods={neighborhoods} basePath="/properties" />
+            <FilterPanel key={JSON.stringify(filterParams(filters))} initialFilters={filters} neighborhoods={neighborhoods} basePath="/properties" />
 
             {/* Results content */}
             <div className="flex min-w-0 flex-1 flex-col gap-5">
@@ -198,13 +286,20 @@ export default function PropertiesIndex({
               <div className="flex items-center justify-between rounded-lg border border-border bg-card px-4 py-3">
                 <div className="flex items-center gap-2.5">
                   <ListFilter className="h-[15px] w-[15px] text-primary" />
-                  <span className="text-sm font-semibold text-foreground">
-                    {(listings?.total ?? 0).toLocaleString('es-AR')} propiedades encontradas
-                  </span>
+                  <div className="flex flex-col">
+                    <span className="text-sm font-semibold text-foreground">
+                      {(listings?.total ?? 0).toLocaleString('es-AR')} propiedades encontradas
+                    </span>
+                    {hasPreferences && activeSort === 'relevance' && (
+                      <span className="text-[12px] text-muted-foreground">
+                        Primero las que más coinciden con tus preferencias.
+                      </span>
+                    )}
+                  </div>
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="text-[13px] text-[#475569]">Ordenar por:</span>
-                  {SORT_OPTIONS.map(opt => (
+                  {sortOptions.map(opt => (
                     <button
                       key={opt.value}
                       type="button"

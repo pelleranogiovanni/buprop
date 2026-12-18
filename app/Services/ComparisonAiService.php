@@ -4,9 +4,11 @@ namespace App\Services;
 
 use App\Models\Listing;
 use App\Models\SearchPreference;
+use App\Support\Ollama;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use Throwable;
 
 class ComparisonAiService
@@ -23,14 +25,19 @@ class ComparisonAiService
     {
         $config = config('services.ollama');
 
-        if (empty($config['key'])) {
+        if (! Ollama::isConfigured($config)) {
             return $this->comparisonService->fallbackAnalysis($listings, $preference, $fit);
         }
 
+        // Un modelo local puede tardar bastante: se guarda la respuesta de la IA
+        // para no repetir la misma consulta (en desarrollo React la pide dos veces).
+        $cacheKey = $this->cacheKey($listings, $preference, $fit, (string) $config['model']);
+        if (is_array($cached = Cache::get($cacheKey))) {
+            return $cached;
+        }
+
         try {
-            $response = Http::timeout($config['timeout'] ?? 25)
-                ->withToken($config['key'])
-                ->acceptJson()
+            $response = Ollama::request($config)
                 ->post($config['url'], [
                     'model' => $config['model'],
                     'system' => $this->systemPrompt(),
@@ -38,9 +45,12 @@ class ComparisonAiService
                     'stream' => false,
                     'format' => 'json',
                     'options' => ['temperature' => 0.2],
+                    'keep_alive' => '30m',
                 ]);
 
             if (! $response->successful()) {
+                Log::warning('Ollama comparison analysis failed: HTTP '.$response->status().' '.Str::limit($response->body(), 300));
+
                 return $this->comparisonService->fallbackAnalysis($listings, $preference, $fit);
             }
 
@@ -52,12 +62,37 @@ class ComparisonAiService
                 $fit
             );
 
-            return $normalized ?? $this->comparisonService->fallbackAnalysis($listings, $preference, $fit);
+            if ($normalized === null) {
+                Log::warning('Ollama comparison analysis returned an invalid answer: '.Str::limit((string) json_encode($raw), 300));
+
+                return $this->comparisonService->fallbackAnalysis($listings, $preference, $fit);
+            }
+
+            Log::info('Ollama comparison analysis ok', ['model' => $config['model']]);
+            Cache::put($cacheKey, $normalized, now()->addMinutes(30));
+
+            return $normalized;
         } catch (Throwable $e) {
             Log::warning('Ollama comparison analysis failed: ' . $e->getMessage());
 
             return $this->comparisonService->fallbackAnalysis($listings, $preference, $fit);
         }
+    }
+
+    private function cacheKey(Collection $listings, SearchPreference $preference, array $fit, string $model): string
+    {
+        $listingsKey = $listings
+            ->map(fn (Listing $listing) => $listing->getKey().'@'.$listing->updated_at)
+            ->sort()
+            ->implode(',');
+
+        return 'comparison-ai:'.md5((string) json_encode([
+            $model,
+            $listingsKey,
+            $preference->getKey(),
+            (string) $preference->updated_at,
+            $fit,
+        ]));
     }
 
     /**
@@ -101,7 +136,8 @@ class ComparisonAiService
         - La recomendación debe ser orientativa, nunca una decisión definitiva.
         - No menciones porcentajes exactos de compatibilidad.
         - Priorizá la coincidencia con preferencias: presupuesto, tipo de propiedad, ubicación, dormitorios y comodidades.
-        - Escribí en español, claro y breve.
+        - Escribí en español, claro y breve, hablándole al usuario de vos ("tus preferencias").
+        - En los textos nombrá cada propiedad por su título entre comillas. Nunca escribas su listing_id: el id va sólo en los campos listing_id y recommended_property_id.
         - Respondé EXCLUSIVAMENTE en JSON válido con esta forma:
         {
           "summary": "texto",

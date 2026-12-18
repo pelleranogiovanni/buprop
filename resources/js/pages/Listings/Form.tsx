@@ -517,6 +517,11 @@ export default function ListingForm({ neighborhoods, options, publisher, listing
                                         className={inputClass}
                                     />
                                 </Field>
+                                {isEdit && listing.moderation_status === 'published' && (
+                                    <p className="text-[12px] text-[#475569]">
+                                        Si sólo cambiás la disponibilidad, la publicación sigue visible sin pasar por revisión. Cualquier otro cambio la vuelve a revisión.
+                                    </p>
+                                )}
                             </Section>
 
                             <div className="flex flex-wrap items-center justify-between gap-3">

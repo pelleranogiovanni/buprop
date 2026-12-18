@@ -354,3 +354,33 @@ it('impide publicar a un interesado', function () {
 
     expect(Listing::count())->toBe(0);
 });
+
+it('HU-009.CA3 cambiar sólo la disponibilidad deja la publicación visible, con el aviso', function () {
+    $owner = publisherUser();
+    $listing = publishListing($this, $owner);
+    $listing->update(['moderation_status' => 'published', 'published_at' => now()]);
+
+    $this->actingAs($owner)
+        ->put(route('listings.update', $listing->listing_id), validListingPayload($this->neighborhood->neighborhood_id, [
+            'images'              => [],
+            'availability_status' => 'reserved',
+            'available_from'      => '2027-03-01',
+            'availability_notes'  => 'Reservada hasta fin de mes.',
+        ]))
+        ->assertSessionHasNoErrors()
+        ->assertRedirect(route('dashboard'))
+        ->assertSessionHas('success');
+
+    $listing->refresh();
+
+    expect($listing->moderation_status)->toBe('published')
+        ->and($listing->published_at)->not->toBeNull()
+        ->and($listing->availability_status)->toBe('reserved')
+        ->and($listing->available_from->format('Y-m-d'))->toBe('2027-03-01')
+        ->and($listing->conditions['availability_notes'])->toBe('Reservada hasta fin de mes.');
+
+    $this->get(route('properties.index'))->assertInertia(fn (Assert $page) => $page->has('listings.data', 0));
+    $this->get(route('properties.show', $listing->listing_id))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('isAvailable', false)->where('availabilityLabel', 'Reservada'));
+});

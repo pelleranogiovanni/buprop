@@ -1,18 +1,20 @@
-import { Star, MapPin, House, Map, Banknote, Bed } from "lucide-react"
+import { Star, MapPin, House, Map, Banknote, Bed, Sparkles } from "lucide-react"
 
 interface PreferencesSummaryCardProps {
   operation_type?: string
   property_type?: string
   location?: string
+  min_price?: string
   max_price?: string
+  currency?: string
   bedrooms?: string
+  amenities?: string
 }
 
 const OPERATION_LABELS: Record<string, string> = { rent: "Alquiler", sale: "Venta" }
 const PROPERTY_LABELS: Record<string, string> = {
   house: "Casa",
   apartment: "Departamento",
-  land: "Terreno",
   commercial: "Local comercial",
 }
 
@@ -44,14 +46,21 @@ export function PreferencesSummaryCard({
   operation_type,
   property_type,
   location,
+  min_price,
   max_price,
+  currency = "ARS",
   bedrooms,
+  amenities,
 }: PreferencesSummaryCardProps) {
-  const priceLabel = max_price
-    ? `Hasta $${Number(max_price).toLocaleString("es-AR")}`
-    : undefined
+  const symbol = currency === "USD" ? "US$" : "AR$"
+  const money = (v: string) => `${symbol} ${Number(v).toLocaleString("es-AR")}`
+  const priceLabel = min_price && max_price
+    ? `${money(min_price)} a ${money(max_price)}`
+    : max_price
+      ? `Hasta ${money(max_price)}`
+      : min_price ? `Desde ${money(min_price)}` : undefined
 
-  const bedsLabel = bedrooms ? `${bedrooms} dormitorio${bedrooms === "1" ? "" : "s"}` : undefined
+  const bedsLabel = bedrooms ? `${bedrooms}${bedrooms === "4" ? " o más" : ""} dormitorio${bedrooms === "1" ? "" : "s"}` : undefined
 
   return (
     <div className="overflow-hidden rounded-lg border border-border bg-card">
@@ -68,6 +77,7 @@ export function PreferencesSummaryCard({
         <SummaryRow icon={Map} label="Ubicación" value={location || undefined} alt={false} />
         <SummaryRow icon={Banknote} label="Presupuesto" value={priceLabel} alt={true} />
         <SummaryRow icon={Bed} label="Dormitorios" value={bedsLabel} alt={false} />
+        <SummaryRow icon={Sparkles} label="Comodidades" value={amenities || undefined} alt={true} />
       </div>
 
       {/* Footer note */}

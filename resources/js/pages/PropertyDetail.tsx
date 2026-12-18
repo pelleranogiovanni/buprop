@@ -7,7 +7,7 @@ import { PropertyInfo } from "@/components/PropertyInfo"
 import { PropertyContactPanel } from "@/components/PropertyContactPanel"
 import { PropertyMap } from "@/components/PropertyMap"
 import { PropertyCard } from "@/components/PropertyCard"
-import { ArrowLeft } from "lucide-react"
+import { ArrowLeft, CircleAlert } from "lucide-react"
 
 interface SimilarProperty {
   listing_id: string
@@ -47,6 +47,9 @@ interface Property {
   title?: string
   description?: string
   address: string
+  map_url?: string | null
+  latitude?: number | string | null
+  longitude?: number | string | null
   bedrooms: number
   bathrooms: number
   rooms: number
@@ -69,6 +72,8 @@ interface PropertyDetailProps {
   similarProperties?: SimilarProperty[]
   canRequestVisit?: boolean
   isPreview?: boolean
+  isAvailable?: boolean
+  availabilityLabel?: string
 }
 
 const propertyTypeLabels: Record<string, string> = {
@@ -79,7 +84,9 @@ const propertyTypeLabels: Record<string, string> = {
 
 const CONTAINER = "mx-auto w-full max-w-[1200px] px-6 lg:px-0"
 
-export default function PropertyDetail({ property, similarProperties, canRequestVisit, isPreview = false }: PropertyDetailProps) {
+export default function PropertyDetail({
+  property, similarProperties, canRequestVisit, isPreview = false, isAvailable = true, availabilityLabel,
+}: PropertyDetailProps) {
   const { auth } = usePage<{
     auth: { user?: { id: number; name: string; email: string; phone?: string; roles?: Array<{ name: string }> } | null }
   }>().props
@@ -99,6 +106,18 @@ export default function PropertyDetail({ property, similarProperties, canRequest
           <div className="w-full border-b border-[#FDE68A] bg-[#FFFBEB]">
             <div className={`${CONTAINER} py-2.5 text-[13px] text-[#92400E]`}>
               Vista previa: esta publicación no es visible para el público hasta que un administrador la apruebe.
+            </div>
+          </div>
+        )}
+
+        {/* Aviso de no disponible (HU-009 CA3) */}
+        {!isAvailable && !isPreview && (
+          <div className="w-full border-b border-[#FECACA] bg-[#FEF2F2]">
+            <div className={`${CONTAINER} flex items-center gap-2 py-2.5 text-[13px] text-[#991B1B]`}>
+              <CircleAlert className="h-4 w-4 shrink-0" />
+              <span>
+                Esta propiedad figura como <strong>{availabilityLabel?.toLowerCase()}</strong>. Por ahora no se pueden enviar consultas ni solicitar visitas.
+              </span>
             </div>
           </div>
         )}
@@ -148,6 +167,9 @@ export default function PropertyDetail({ property, similarProperties, canRequest
                   address={property.address}
                   cityName={property.city_name}
                   neighborhoodName={property.neighborhood_name}
+                  mapUrl={property.map_url}
+                  latitude={property.latitude}
+                  longitude={property.longitude}
                 />
               </div>
             </div>
@@ -158,6 +180,7 @@ export default function PropertyDetail({ property, similarProperties, canRequest
                 authUser={auth?.user ?? null}
                 allowMessages={property.allow_messages}
                 canRequestVisit={canRequestVisit}
+                isAvailable={isAvailable}
               />
             </div>
           </div>

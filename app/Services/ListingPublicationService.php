@@ -51,6 +51,10 @@ class ListingPublicationService
      */
     public function update(Listing $listing, array $data, array $newImages, array $removedImageIds, ?string $cover): Listing
     {
+        if ($this->onlyAvailabilityChanged($listing, $data, $newImages, $removedImageIds, $cover)) {
+            return $this->updateAvailability($listing, $data);
+        }
+
         return $this->withImageCleanup(function (array &$storedPaths) use ($listing, $data, $newImages, $removedImageIds, $cover) {
             $property = $listing->property;
             $property->update($this->propertyAttributes($data));
@@ -92,6 +96,83 @@ class ListingPublicationService
 
             return $listing->refresh();
         });
+    }
+
+    /**
+     * Una publicación ya publicada que sólo cambia su disponibilidad (estado, fecha u
+     * observación) no vuelve a revisión: no hay contenido nuevo que moderar, y así el
+     * aviso de "reservada" o "no disponible" llega al interesado (HU-009 CA3).
+     *
+     * @param  array<string, mixed>  $data
+     * @param  array<int, UploadedFile>  $newImages
+     * @param  array<int, string>  $removedImageIds
+     */
+    public function onlyAvailabilityChanged(Listing $listing, array $data, array $newImages, array $removedImageIds, ?string $cover): bool
+    {
+        if ($listing->moderation_status !== Listing::STATUS_PUBLISHED || $newImages !== [] || $removedImageIds !== []) {
+            return false;
+        }
+
+        $listing->loadMissing('property.images');
+        $currentCover = $listing->property->images->firstWhere('is_cover', true)?->image_id;
+        if ($cover !== null && $cover !== '' && $cover !== 'existing:'.$currentCover) {
+            return false;
+        }
+
+        $current = $this->formData($listing);
+        $availabilityKeys = ['availability_status', 'available_from', 'availability_notes'];
+
+        foreach ($data as $key => $value) {
+            if (in_array($key, $availabilityKeys, true) || ! array_key_exists($key, $current)) {
+                continue;
+            }
+            if (! $this->sameValue($current[$key], $value)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    private function updateAvailability(Listing $listing, array $data): Listing
+    {
+        $listing->availability_status = $data['availability_status'];
+        $listing->available_from = $data['available_from'] ?? null;
+        $listing->conditions = [
+            ...$listing->conditions,
+            'availability_notes' => $data['availability_notes'] ?? null,
+        ];
+        $listing->save();
+
+        return $listing->refresh();
+    }
+
+    private function sameValue(mixed $current, mixed $new): bool
+    {
+        if (is_array($current) || is_array($new)) {
+            $a = array_map('strval', (array) $current);
+            $b = array_map('strval', (array) $new);
+            sort($a);
+            sort($b);
+
+            return $a === $b;
+        }
+
+        if (is_bool($current) || is_bool($new)) {
+            return (bool) $current === filter_var($new, FILTER_VALIDATE_BOOLEAN);
+        }
+
+        $current = $current === null ? '' : trim((string) $current);
+        $new = $new === null ? '' : trim((string) $new);
+
+        if (is_numeric($current) && is_numeric($new)) {
+            return (float) $current === (float) $new;
+        }
+
+        return $current === $new;
     }
 
     /**

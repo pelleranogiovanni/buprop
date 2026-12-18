@@ -89,13 +89,13 @@ stories:
     module: search
     priority: Media
     pencil: [wNnul, gn5G3, oZiWG]
-    code: [app/Http/Controllers/Onboarding/PreferencesController.php, resources/js/pages/Onboarding/Preferences.tsx]
+    code: [app/Http/Controllers/Onboarding/PreferencesController.php, app/Http/Requests/Preferences/SavePreferencesRequest.php, app/Services/Search/SearchPreferenceService.php, app/Services/Search/PreferenceMatcher.php, app/Casts/PreferenceNotes.php, app/Services/TenantDashboardService.php, resources/js/pages/Onboarding/Preferences.tsx, resources/js/pages/Tenant/Dashboard.tsx, database/migrations/2026_12_18_100000_make_search_preference_operation_type_optional.php]
     criteria:
-      HU-006.CA1: { status: partial, text: "Registra operación, tipo, zona, precio, ambientes, dormitorios, baños, m², mascotas, grupo familiar, patio, garaje, comodidades y fecha" }
+      HU-006.CA1: { status: done, text: "Registra operación, tipo, zona, precio, ambientes, dormitorios, baños, m², mascotas, grupo familiar, patio, garaje, comodidades y fecha" }
       HU-006.CA2: { status: done, text: "Sin preferencias, búsqueda y comparador funcionan normalmente" }
       HU-006.CA3: { status: done, text: "Con preferencias parciales sólo se consideran los datos informados" }
-      HU-006.CA4: { status: missing, text: "La pantalla principal muestra propiedades recomendadas" }
-      HU-006.CA5: { status: missing, text: "En búsquedas manuales las preferencias ordenan o destacan resultados" }
+      HU-006.CA4: { status: done, text: "La pantalla principal muestra propiedades recomendadas" }
+      HU-006.CA5: { status: done, text: "En búsquedas manuales las preferencias ordenan o destacan resultados" }
       HU-006.CA6: { status: done, text: "Modificar preferencias actualiza el perfil de búsqueda" }
       HU-006.CA7: { status: done, text: "La comparación muestra evaluación según preferencias" }
 
@@ -104,14 +104,14 @@ stories:
     module: search
     priority: Alta
     pencil: [zHSqM, gyak6]
-    code: [app/Http/Controllers/PropertyController.php, app/Services/ListingService.php, app/Models/Listing.php]
+    code: [app/Http/Controllers/PropertyController.php, app/Services/ListingService.php, app/Services/Search/SearchFilters.php, app/Models/Listing.php, app/Support/SearchCatalog.php, resources/js/pages/Properties/Index.tsx, resources/js/components/FilterPanel.tsx]
     criteria:
       HU-007.CA1: { status: done, text: "Filtra por tipo de operación" }
       HU-007.CA2: { status: done, text: "Filtra por ubicación, barrio o zona" }
       HU-007.CA3: { status: done, text: "Filtra por rango de precio" }
-      HU-007.CA4: { status: partial, text: "Filtra por ambientes, dormitorios o baños" }
-      HU-007.CA5: { status: partial, text: "Filtros avanzados: mascotas, grupo familiar, m², patio, garaje, comodidades, fecha disponible" }
-      HU-007.CA6: { status: missing, text: "Prioriza filtros manuales y usa preferencias para ordenar o destacar" }
+      HU-007.CA4: { status: done, text: "Filtra por ambientes, dormitorios o baños" }
+      HU-007.CA5: { status: done, text: "Filtros avanzados: mascotas, grupo familiar, m², patio, garaje, comodidades, fecha disponible" }
+      HU-007.CA6: { status: done, text: "Prioriza filtros manuales y usa preferencias para ordenar o destacar" }
       HU-007.CA7: { status: done, text: "Sólo muestra publicaciones visibles y disponibles" }
       HU-007.CA8: { status: done, text: "Sin coincidencias muestra mensaje de sin resultados" }
 
@@ -120,23 +120,23 @@ stories:
     module: search
     priority: Media
     pencil: [zHSqM, gyak6]
-    code: [resources/js/pages/Home.tsx, resources/js/pages/Properties/Index.tsx]
+    code: [app/Services/Search/NaturalLanguageSearchService.php, app/Services/Search/RuleBasedQueryParser.php, app/Http/Controllers/PropertyController.php, resources/js/pages/Properties/Index.tsx, resources/js/pages/Home.tsx, resources/js/pages/Tenant/Dashboard.tsx]
     criteria:
-      HU-008.CA1: { status: missing, text: "Interpreta frases y muestra resultados acordes" }
-      HU-008.CA2: { status: missing, text: "Considera ubicación, precio, tipo, ambientes, mascotas, garaje o patio" }
-      HU-008.CA3: { status: missing, text: "Prioriza lo interpretado y complementa con preferencias" }
-      HU-008.CA4: { status: missing, text: "Frase ambigua muestra mensaje con ejemplos de uso" }
+      HU-008.CA1: { status: done, text: "Interpreta frases y muestra resultados acordes" }
+      HU-008.CA2: { status: done, text: "Considera ubicación, precio, tipo, ambientes, mascotas, garaje o patio" }
+      HU-008.CA3: { status: done, text: "Prioriza lo interpretado y complementa con preferencias" }
+      HU-008.CA4: { status: done, text: "Frase ambigua muestra mensaje con ejemplos de uso" }
 
   HU-009:
     title: Visualización del detalle de la propiedad
     module: search
     priority: Alta
     pencil: [HAewn]
-    code: [app/Http/Controllers/PropertyController.php, resources/js/pages/PropertyDetail.tsx]
+    code: [app/Http/Controllers/PropertyController.php, app/Services/ListingPublicationService.php, resources/js/pages/PropertyDetail.tsx, resources/js/components/PropertyMap.tsx, resources/js/components/PropertyContactPanel.tsx]
     criteria:
       HU-009.CA1: { status: done, text: "Muestra fotos, datos, descripción, precio, ubicación, requisitos, condiciones y disponibilidad" }
-      HU-009.CA2: { status: partial, text: "Con enlace de mapa cargado se accede a la ubicación" }
-      HU-009.CA3: { status: missing, text: "Publicación no disponible muestra el aviso correspondiente" }
+      HU-009.CA2: { status: done, text: "Con enlace de mapa cargado se accede a la ubicación" }
+      HU-009.CA3: { status: done, text: "Publicación no disponible muestra el aviso correspondiente" }
 
   HU-010:
     title: Comparación de propiedades seleccionadas

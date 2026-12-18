@@ -134,62 +134,65 @@ class Listing extends Model
                     ->where('moderation_status', self::STATUS_PUBLISHED);
     }
 
+    /**
+     * Filtros de búsqueda ya normalizados por App\Services\Search\SearchFilters (HU-007).
+     * Cantidades y superficie son mínimos; la fecha pide que la propiedad esté
+     * disponible a esa fecha (sin fecha cargada se considera disponible ya).
+     *
+     * @param  array<string, mixed>  $filters
+     */
     public function scopeWithFilters(Builder $query, array $filters): Builder
     {
+        $property = fn (callable $callback) => fn (Builder $q) => $q->whereHas('property', $callback);
+
         return $query
-            ->when($filters['operation_type'] ?? null, fn (Builder $q, string $val) =>
-                $q->where('operation_type', $val)
-            )
-            ->when($filters['min_price'] ?? null, fn (Builder $q, string $val) =>
-                $q->where('price', '>=', $val)
-            )
-            ->when($filters['max_price'] ?? null, fn (Builder $q, string $val) =>
-                $q->where('price', '<=', $val)
-            )
-            ->when($filters['property_type'] ?? null, fn (Builder $q, string $val) =>
-                $q->whereHas('property', fn (Builder $p) => $p->where('property_type', $val))
-            )
-            ->when(
-                filled($filters['neighborhood_id'] ?? null) && ($filters['neighborhood_id'] ?? null) !== 'all',
-                fn (Builder $q) => $q->whereHas('property', fn (Builder $p) =>
-                    $p->where('neighborhood_id', $filters['neighborhood_id'])
-                )
-            )
-            ->when(
-                filled($filters['bedrooms'] ?? null) && ($filters['bedrooms'] ?? null) !== 'all',
-                fn (Builder $q) => $q->whereHas('property', fn (Builder $p) =>
-                    $p->where('bedrooms', '>=', $filters['bedrooms'])
-                )
-            )
-            ->when($filters['q'] ?? null, fn (Builder $q, string $val) =>
-                $q->whereHas('property', fn (Builder $p) =>
-                    $p->where('title', 'ILIKE', "%{$val}%")
-                      ->orWhere('description', 'ILIKE', "%{$val}%")
-                      ->orWhere('address', 'ILIKE', "%{$val}%")
-                )
-            );
+            ->when($filters['operation_type'] ?? null, fn (Builder $q, string $val) => $q->where('operation_type', $val))
+            ->when($filters['min_price'] ?? null, fn (Builder $q, $val) => $q->where('price', '>=', $val))
+            ->when($filters['max_price'] ?? null, fn (Builder $q, $val) => $q->where('price', '<=', $val))
+            ->when($filters['available_from'] ?? null, fn (Builder $q, string $val) => $q->where(
+                fn (Builder $w) => $w->whereNull('available_from')->orWhereDate('available_from', '<=', $val)
+            ))
+            ->when($filters['property_type'] ?? null, fn (Builder $q, string $val) => $property(fn (Builder $p) => $p->where('property_type', $val))($q))
+            ->when($filters['neighborhood_id'] ?? null, fn (Builder $q, string $val) => $property(fn (Builder $p) => $p->where('neighborhood_id', $val))($q))
+            ->when($filters['rooms'] ?? null, fn (Builder $q, $val) => $property(fn (Builder $p) => $p->where('rooms', '>=', $val))($q))
+            ->when($filters['bedrooms'] ?? null, fn (Builder $q, $val) => $property(fn (Builder $p) => $p->where('bedrooms', '>=', $val))($q))
+            ->when($filters['bathrooms'] ?? null, fn (Builder $q, $val) => $property(fn (Builder $p) => $p->where('bathrooms', '>=', $val))($q))
+            ->when($filters['min_m2'] ?? null, fn (Builder $q, $val) => $property(
+                fn (Builder $p) => $p->whereRaw('COALESCE(total_m2, covered_m2) >= CAST(? AS DECIMAL(10,2))', [$val])
+            )($q))
+            ->when($filters['q'] ?? null, fn (Builder $q, string $val) => $property(function (Builder $p) use ($val) {
+                $like = '%'.mb_strtolower($val).'%';
+                $p->where(fn (Builder $w) => $w
+                    ->whereRaw('LOWER(title) LIKE ?', [$like])
+                    ->orWhereRaw('LOWER(description) LIKE ?', [$like])
+                    ->orWhereRaw('LOWER(address) LIKE ?', [$like]));
+            })($q));
     }
 
+    /**
+     * Comodidades y condiciones (HU-007 CA5). Ver App\Support\SearchCatalog::FEATURES.
+     *
+     * @param  array<int, string>  $features
+     */
     public function scopeWithFeatures(Builder $query, array $features): Builder
     {
-        $features = array_filter((array) $features);
+        $features = array_filter($features);
 
-        return $query
-            ->when(in_array('garage', $features), fn (Builder $q) =>
-                $q->whereHas('property', fn (Builder $p) => $p->where('has_garage', true))
-            )
-            ->when(in_array('pool', $features), fn (Builder $q) =>
-                $q->whereHas('property', fn (Builder $p) => $p->whereJsonContains('amenities', 'piscina'))
-            )
-            ->when(in_array('air_conditioning', $features), fn (Builder $q) =>
-                $q->whereHas('property', fn (Builder $p) => $p->whereJsonContains('amenities', 'aire_acondicionado'))
-            )
-            ->when(in_array('furnished', $features), fn (Builder $q) =>
-                $q->whereHas('property', fn (Builder $p) => $p->whereJsonContains('amenities', 'amoblado'))
-            )
-            ->when(in_array('pets', $features), fn (Builder $q) =>
-                $q->where('allows_pets', true)
-            );
+        foreach ($features as $feature) {
+            match ($feature) {
+                'patio'  => $query->whereHas('property', fn (Builder $p) => $p->where('has_patio', true)),
+                'garage' => $query->whereHas('property', fn (Builder $p) => $p->where('has_garage', true)),
+                'pets'   => $query->where('allows_pets', true),
+                'family' => $query->where('allows_children', true),
+                'pool', 'air_conditioning', 'furnished' => $query->whereHas('property', fn (Builder $p) => $p->whereJsonContains(
+                    'amenities',
+                    \App\Support\SearchCatalog::AMENITY_VALUES[$feature]
+                )),
+                default => null,
+            };
+        }
+
+        return $query;
     }
 
     public function scopeWithSort(Builder $query, ?string $sort): Builder
