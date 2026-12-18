@@ -6,7 +6,7 @@ import {
 } from 'lucide-react'
 import { AuthenticatedHeader } from '@/components/AuthenticatedHeader'
 import { PublicFooter } from '@/components/PublicFooter'
-import { formatDate, formatPrice, operationLabels, propertyTypeLabels, timeSlotLabels } from '@/lib/listing'
+import { formatDate, formatPrice, operationLabels, timeSlotLabels } from '@/lib/listing'
 import type { SharedData } from '@/types'
 
 interface Match {
@@ -252,19 +252,18 @@ export default function TenantDashboard({ firstName, preferences, recommended, c
                                                 <h3 className="line-clamp-1 text-[14px] font-semibold text-[#0F172A]">{listing.title}</h3>
                                                 <span className="flex items-center gap-1 text-[12px] text-[#94A3B8]">
                                                     <MapPin className="h-3.5 w-3.5" />
-                                                    {listing.neighborhood_name ?? listing.city_name} · {propertyTypeLabels[listing.property_type] ?? listing.property_type}
+                                                    {listing.neighborhood_name ?? listing.city_name}
                                                 </span>
                                                 <div className="flex gap-3 text-[12px] text-[#475569]">
                                                     <span className="flex items-center gap-1"><BedDouble className="h-3.5 w-3.5" />{listing.bedrooms} dorm.</span>
-                                                    <span className="flex items-center gap-1"><Bath className="h-3.5 w-3.5" />{listing.bathrooms} baños</span>
+                                                    <span className="flex items-center gap-1"><Bath className="h-3.5 w-3.5" />{listing.bathrooms} {listing.bathrooms === 1 ? 'baño' : 'baños'}</span>
                                                     <span className="flex items-center gap-1"><Maximize2 className="h-3.5 w-3.5" />{Number(listing.total_m2 ?? listing.covered_m2)} m²</span>
                                                 </div>
                                                 <div className="mt-auto flex items-center justify-between gap-2 pt-1">
-                                                    {listing.match && (
-                                                        <span className="rounded-full bg-[#DCFCE7] px-2 py-0.5 text-[11px] font-semibold text-[#15803D]">
-                                                            {listing.match.score} de {listing.match.total} preferencias
-                                                        </span>
-                                                    )}
+                                                    {/* Las recomendadas siempre están disponibles (Fig. 21) */}
+                                                    <span className="rounded-full bg-[#DCFCE7] px-2 py-0.5 text-[11px] font-semibold text-[#15803D]">
+                                                        Disponible
+                                                    </span>
                                                     <Link href={`/properties/${listing.listing_id}`} className="rounded-[6px] bg-primary px-3 py-1.5 text-[12px] font-semibold text-primary-foreground hover:bg-primary/90">
                                                         Ver propiedad
                                                     </Link>
