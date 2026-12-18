@@ -38,7 +38,7 @@ return [
     'ollama' => [
         'url' => env('OLLAMA_URL', 'https://ollama.com/api/generate'),
         'key' => env('OLLAMA_API_KEY'),
-        'model' => env('OLLAMA_MODEL', 'minimax-m3:cloud'),
+        'model' => env('OLLAMA_MODEL', 'minimax-m3'),
         'timeout' => (int) env('OLLAMA_TIMEOUT', 25),
     ],
 
