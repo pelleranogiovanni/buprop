@@ -53,11 +53,14 @@ class NaturalLanguageSearchService
         if ($ai !== null) {
             $criteria = SearchFilters::normalize($ai);
             if ($criteria !== []) {
+                Log::info('Natural language search interpreted with Ollama', ['query' => $query, 'criteria' => $criteria]);
+
                 return ['criteria' => $criteria, 'source' => 'ai', 'understood' => true];
             }
         }
 
         $criteria = SearchFilters::normalize($this->rules->parse($query));
+        Log::info('Natural language search interpreted with rules', ['query' => $query, 'criteria' => $criteria]);
 
         return ['criteria' => $criteria, 'source' => 'rules', 'understood' => $criteria !== []];
     }
@@ -89,6 +92,8 @@ class NaturalLanguageSearchService
                 ]);
 
             if (! $response->successful()) {
+                Log::warning('Ollama natural language search failed: HTTP '.$response->status().' '.Str::limit($response->body(), 300));
+
                 return null;
             }
 
@@ -96,6 +101,8 @@ class NaturalLanguageSearchService
             $decoded = is_array($raw) ? $raw : json_decode((string) $raw, true);
 
             if (! is_array($decoded)) {
+                Log::warning('Ollama natural language search returned an invalid answer: '.Str::limit((string) json_encode($raw), 300));
+
                 return null;
             }
 

@@ -7,6 +7,7 @@ use App\Models\SearchPreference;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use Throwable;
 
 class ComparisonAiService
@@ -41,6 +42,8 @@ class ComparisonAiService
                 ]);
 
             if (! $response->successful()) {
+                Log::warning('Ollama comparison analysis failed: HTTP '.$response->status().' '.Str::limit($response->body(), 300));
+
                 return $this->comparisonService->fallbackAnalysis($listings, $preference, $fit);
             }
 
@@ -52,7 +55,15 @@ class ComparisonAiService
                 $fit
             );
 
-            return $normalized ?? $this->comparisonService->fallbackAnalysis($listings, $preference, $fit);
+            if ($normalized === null) {
+                Log::warning('Ollama comparison analysis returned an invalid answer: '.Str::limit((string) json_encode($raw), 300));
+
+                return $this->comparisonService->fallbackAnalysis($listings, $preference, $fit);
+            }
+
+            Log::info('Ollama comparison analysis ok', ['model' => $config['model']]);
+
+            return $normalized;
         } catch (Throwable $e) {
             Log::warning('Ollama comparison analysis failed: ' . $e->getMessage());
 
