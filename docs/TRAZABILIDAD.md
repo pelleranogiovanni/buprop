@@ -1,0 +1,198 @@
+# Matriz de trazabilidad
+
+> Archivo generado por `php artisan trace:report` a partir de `docs/trazabilidad.yml`. No editar a mano.
+
+Criterios: 20 hechos, 18 parciales, 20 faltan, 0 difieren del diseño.
+
+| HU | Historia | Módulo | Prioridad | Hechos | Parciales | Faltan | Difieren | Verificados por test |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| HU-001 | Registro de usuario y validación de perfil | Cuentas y acceso | Alta | 2/6 | 2 | 2 | 0 | 0/6 |
+| HU-002 | Inicio de sesión de usuario | Cuentas y acceso | Alta | 2/3 | 0 | 1 | 0 | 0/3 |
+| HU-003 | Gestión de usuarios y roles (administrador) | Usuarios y roles | Alta | 0/4 | 0 | 4 | 0 | 0/4 |
+| HU-004 | Publicación de propiedad con fotos, datos, requisitos y disponibilidad | Publicaciones | Alta | 2/9 | 5 | 2 | 0 | 3/9 |
+| HU-005 | Validación de publicaciones (administrador) | Moderación | Alta | 0/4 | 2 | 2 | 0 | 0/4 |
+| HU-006 | Carga y gestión de preferencias de búsqueda | Búsqueda | Media | 4/7 | 1 | 2 | 0 | 0/7 |
+| HU-007 | Búsqueda de propiedades por filtros | Búsqueda | Alta | 5/8 | 2 | 1 | 0 | 0/8 |
+| HU-008 | Búsqueda de propiedades en lenguaje natural | Búsqueda | Media | 0/4 | 0 | 4 | 0 | 0/4 |
+| HU-009 | Visualización del detalle de la propiedad | Búsqueda | Alta | 1/3 | 1 | 1 | 0 | 0/3 |
+| HU-010 | Comparación de propiedades seleccionadas | Comparación | Media | 4/4 | 0 | 0 | 0 | 0/4 |
+| HU-011 | Contacto con propietario o inmobiliaria desde la plataforma | Contacto y visitas | Alta | 0/3 | 3 | 0 | 0 | 0/3 |
+| HU-012 | Solicitud de visita a la propiedad | Contacto y visitas | Media | 0/3 | 2 | 1 | 0 | 0/3 |
+
+## Inconsistencias
+
+- HU-001.CA1 está marcado como done pero no tiene un test que pase.
+- HU-001.CA5 está marcado como done pero no tiene un test que pase.
+- HU-002.CA1 está marcado como done pero no tiene un test que pase.
+- HU-002.CA2 está marcado como done pero no tiene un test que pase.
+- HU-006.CA2 está marcado como done pero no tiene un test que pase.
+- HU-006.CA3 está marcado como done pero no tiene un test que pase.
+- HU-006.CA6 está marcado como done pero no tiene un test que pase.
+- HU-006.CA7 está marcado como done pero no tiene un test que pase.
+- HU-007.CA1 está marcado como done pero no tiene un test que pase.
+- HU-007.CA2 está marcado como done pero no tiene un test que pase.
+- HU-007.CA3 está marcado como done pero no tiene un test que pase.
+- HU-007.CA7 está marcado como done pero no tiene un test que pase.
+- HU-007.CA8 está marcado como done pero no tiene un test que pase.
+- HU-009.CA1 está marcado como done pero no tiene un test que pase.
+- HU-010.CA1 está marcado como done pero no tiene un test que pase.
+- HU-010.CA2 está marcado como done pero no tiene un test que pase.
+- HU-010.CA3 está marcado como done pero no tiene un test que pase.
+- HU-010.CA4 está marcado como done pero no tiene un test que pase.
+
+## Detalle por historia
+
+### HU-001 Registro de usuario y validación de perfil
+
+Pencil: `ZDOCa`  
+Código: `app/Http/Controllers/Auth/RegisterController.php`, `resources/js/pages/Onboarding/Register.tsx`
+
+| Criterio | Descripción | Estado | Tests |
+| --- | --- | --- | --- |
+| HU-001.CA1 | Email ya registrado muestra error | Hecho | — |
+| HU-001.CA2 | Contraseña inválida (mín. 8, mayúscula, minúscula, número, especial) avisa la restricción | Parcial | — |
+| HU-001.CA3 | Al elegir rol pide los datos mínimos de ese tipo de usuario | Parcial | — |
+| HU-001.CA4 | Inmobiliaria: nombre comercial, CUIT, matrícula, habilitación o documentación | Falta | — |
+| HU-001.CA5 | Formulario incompleto indica campos obligatorios | Hecho | — |
+| HU-001.CA6 | Registro exitoso envía correo de validación para activar la cuenta | Falta | — |
+
+### HU-002 Inicio de sesión de usuario
+
+Pencil: `N9vAE`, `q8eAqf`  
+Código: `app/Providers/FortifyServiceProvider.php`, `app/Http/Responses/LoginResponse.php`, `resources/js/pages/auth/login.tsx`
+
+| Criterio | Descripción | Estado | Tests |
+| --- | --- | --- | --- |
+| HU-002.CA1 | Credenciales incorrectas muestran error | Hecho | — |
+| HU-002.CA2 | Usuario validado accede a la home | Hecho | — |
+| HU-002.CA3 | Usuario inactivo ve mensaje de bloqueo y pasos para reactivar | Falta | — |
+
+### HU-003 Gestión de usuarios y roles (administrador)
+
+Pencil: `XAqpW`, `Jc0oe`  
+Código: —
+
+| Criterio | Descripción | Estado | Tests |
+| --- | --- | --- | --- |
+| HU-003.CA1 | El admin asigna o cambia el rol de un usuario | Falta | — |
+| HU-003.CA2 | Desactivar deja la cuenta inactiva y sin login | Falta | — |
+| HU-003.CA3 | Reactivar devuelve el acceso | Falta | — |
+| HU-003.CA4 | Cambio de rol o estado queda auditado (admin, fecha y hora, cambio) | Falta | — |
+
+### HU-004 Publicación de propiedad con fotos, datos, requisitos y disponibilidad
+
+Pencil: `ZUW1v`, `x97iP`, `rO21C`, `FdKF1`, `WKXuv`  
+Código: `app/Http/Controllers/PublishController.php`, `app/Http/Requests/StoreListingRequest.php`, `app/Services/ListingPublicationService.php`, `resources/js/pages/Publish/Create.tsx`
+
+| Criterio | Descripción | Estado | Tests |
+| --- | --- | --- | --- |
+| HU-004.CA1 | Con todos los campos requeridos la publicación queda en revisión | Parcial | 1 ok |
+| HU-004.CA2 | Campo obligatorio omitido muestra los faltantes | Hecho | 1 ok |
+| HU-004.CA3 | Foto con formato o tamaño inválido se rechaza con mensaje | Hecho | 1 ok |
+| HU-004.CA4 | Requisitos: documentación, garantías, recibos, depósito, adelanto u otros | Parcial | — |
+| HU-004.CA5 | Condiciones: mascotas, niños o grupo familiar, forma de pago, servicios, uso permitido | Falta | — |
+| HU-004.CA6 | Disponibilidad: disponible, reservada o no disponible y fecha opcional | Falta | — |
+| HU-004.CA7 | Ubicación: dirección, barrio o zona y enlace de mapa opcional | Parcial | — |
+| HU-004.CA8 | El publicador ve el estado y el motivo de rechazo en su panel | Parcial | — |
+| HU-004.CA9 | Al aprobar pasa a publicada y es visible en el listado | Parcial | — |
+
+### HU-005 Validación de publicaciones (administrador)
+
+Pencil: `OxjqA`, `I2XC5`, `Odlcr`, `C9CV1`, `Gc9Ae`  
+Código: `app/Http/Controllers/DashboardController.php`
+
+| Criterio | Descripción | Estado | Tests |
+| --- | --- | --- | --- |
+| HU-005.CA1 | Panel de revisión con título, operación, usuario, fecha y estado | Parcial | — |
+| HU-005.CA2 | Aprobar publica, hace visible y notifica al publicador | Parcial | — |
+| HU-005.CA3 | Rechazar exige motivo, cambia a rechazada y notifica con el motivo | Falta | — |
+| HU-005.CA4 | Filtros por usuario, operación o fecha | Falta | — |
+
+### HU-006 Carga y gestión de preferencias de búsqueda
+
+Pencil: `wNnul`, `gn5G3`, `oZiWG`  
+Código: `app/Http/Controllers/Onboarding/PreferencesController.php`, `resources/js/pages/Onboarding/Preferences.tsx`
+
+| Criterio | Descripción | Estado | Tests |
+| --- | --- | --- | --- |
+| HU-006.CA1 | Registra operación, tipo, zona, precio, ambientes, dormitorios, baños, m², mascotas, grupo familiar, patio, garaje, comodidades y fecha | Parcial | — |
+| HU-006.CA2 | Sin preferencias, búsqueda y comparador funcionan normalmente | Hecho | — |
+| HU-006.CA3 | Con preferencias parciales sólo se consideran los datos informados | Hecho | — |
+| HU-006.CA4 | La pantalla principal muestra propiedades recomendadas | Falta | — |
+| HU-006.CA5 | En búsquedas manuales las preferencias ordenan o destacan resultados | Falta | — |
+| HU-006.CA6 | Modificar preferencias actualiza el perfil de búsqueda | Hecho | — |
+| HU-006.CA7 | La comparación muestra evaluación según preferencias | Hecho | — |
+
+### HU-007 Búsqueda de propiedades por filtros
+
+Pencil: `zHSqM`, `gyak6`  
+Código: `app/Http/Controllers/PropertyController.php`, `app/Services/ListingService.php`, `app/Models/Listing.php`
+
+| Criterio | Descripción | Estado | Tests |
+| --- | --- | --- | --- |
+| HU-007.CA1 | Filtra por tipo de operación | Hecho | — |
+| HU-007.CA2 | Filtra por ubicación, barrio o zona | Hecho | — |
+| HU-007.CA3 | Filtra por rango de precio | Hecho | — |
+| HU-007.CA4 | Filtra por ambientes, dormitorios o baños | Parcial | — |
+| HU-007.CA5 | Filtros avanzados: mascotas, grupo familiar, m², patio, garaje, comodidades, fecha disponible | Parcial | — |
+| HU-007.CA6 | Prioriza filtros manuales y usa preferencias para ordenar o destacar | Falta | — |
+| HU-007.CA7 | Sólo muestra publicaciones visibles y disponibles | Hecho | — |
+| HU-007.CA8 | Sin coincidencias muestra mensaje de sin resultados | Hecho | — |
+
+### HU-008 Búsqueda de propiedades en lenguaje natural
+
+Pencil: `zHSqM`, `gyak6`  
+Código: `resources/js/pages/Home.tsx`, `resources/js/pages/Properties/Index.tsx`
+
+| Criterio | Descripción | Estado | Tests |
+| --- | --- | --- | --- |
+| HU-008.CA1 | Interpreta frases y muestra resultados acordes | Falta | — |
+| HU-008.CA2 | Considera ubicación, precio, tipo, ambientes, mascotas, garaje o patio | Falta | — |
+| HU-008.CA3 | Prioriza lo interpretado y complementa con preferencias | Falta | — |
+| HU-008.CA4 | Frase ambigua muestra mensaje con ejemplos de uso | Falta | — |
+
+### HU-009 Visualización del detalle de la propiedad
+
+Pencil: `HAewn`  
+Código: `app/Http/Controllers/PropertyController.php`, `resources/js/pages/PropertyDetail.tsx`
+
+| Criterio | Descripción | Estado | Tests |
+| --- | --- | --- | --- |
+| HU-009.CA1 | Muestra fotos, datos, descripción, precio, ubicación, requisitos, condiciones y disponibilidad | Hecho | — |
+| HU-009.CA2 | Con enlace de mapa cargado se accede a la ubicación | Parcial | — |
+| HU-009.CA3 | Publicación no disponible muestra el aviso correspondiente | Falta | — |
+
+### HU-010 Comparación de propiedades seleccionadas
+
+Pencil: `JMYob`, `eEvfw`  
+Código: `app/Http/Controllers/ComparisonController.php`, `app/Services/PropertyComparisonService.php`, `app/Services/ComparisonAiService.php`
+
+| Criterio | Descripción | Estado | Tests |
+| --- | --- | --- | --- |
+| HU-010.CA1 | Hasta 3 propiedades en una misma vista | Hecho | — |
+| HU-010.CA2 | Precio, ubicación, dimensiones, ambientes, dormitorios, baños, requisitos, condiciones y disponibilidad | Hecho | — |
+| HU-010.CA3 | Con preferencias muestra evaluación de compatibilidad | Hecho | — |
+| HU-010.CA4 | Más de 3 muestra mensaje de límite | Hecho | — |
+
+### HU-011 Contacto con propietario o inmobiliaria desde la plataforma
+
+Pencil: `LDmgQ`, `XBZTu`, `M6Jzc`, `xk1uR`, `Yswy8`  
+Código: `app/Http/Controllers/ContactRequestController.php`, `app/Services/ContactRequestService.php`
+
+| Criterio | Descripción | Estado | Tests |
+| --- | --- | --- | --- |
+| HU-011.CA1 | Envía la consulta y se notifica por correo | Parcial | — |
+| HU-011.CA2 | Guarda historial asociado a propiedad, interesado y publicador | Parcial | — |
+| HU-011.CA3 | Propiedad no disponible informa el estado | Parcial | — |
+
+### HU-012 Solicitud de visita a la propiedad
+
+Pencil: `ssnYj`, `NDDzF`, `xoIUC`, `lrNzS`, `EaZXZ`  
+Código: `app/Http/Controllers/VisitRequestController.php`, `app/Services/VisitRequestService.php`
+
+| Criterio | Descripción | Estado | Tests |
+| --- | --- | --- | --- |
+| HU-012.CA1 | Envía la solicitud al propietario o inmobiliaria | Parcial | — |
+| HU-012.CA2 | Registra fecha o franja preferida y la envía | Parcial | — |
+| HU-012.CA3 | No permite duplicar una visita pendiente para la misma propiedad e interesado | Falta | — |
+

@@ -24,7 +24,7 @@ Route::post('/comparisons/analysis', [\App\Http\Controllers\ComparisonController
 
 // Auth routes
 Route::get('/register', [\App\Http\Controllers\Auth\RegisterController::class, 'showRegistrationForm'])->name('register');
-Route::post('/register', [\App\Http\Controllers\Auth\RegisterController::class, 'register']);
+Route::post('/register', [\App\Http\Controllers\Auth\RegisterController::class, 'register'])->name('register.store');
 Route::post('/logout', function () {
     Auth::logout();
     return redirect()->route('home');
@@ -33,8 +33,10 @@ Route::post('/logout', function () {
 // Protected routes
 Route::middleware('auth')->group(function () {
     Route::get('/dashboard', [\App\Http\Controllers\DashboardController::class, 'index'])->name('dashboard');
-    Route::get('/publicar', [\App\Http\Controllers\PublishController::class, 'create'])->name('publish.create');
-    Route::post('/publicar', [\App\Http\Controllers\PublishController::class, 'store'])->name('publish.store');
+    Route::middleware('role:owner|agency')->group(function () {
+        Route::get('/publicar', [\App\Http\Controllers\PublishController::class, 'create'])->name('publish.create');
+        Route::post('/publicar', [\App\Http\Controllers\PublishController::class, 'store'])->name('publish.store');
+    });
     Route::patch('/listings/{listing}/moderation', [\App\Http\Controllers\DashboardController::class, 'updateModeration'])->name('listings.moderation');
 
     // Contact requests

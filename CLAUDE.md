@@ -1,13 +1,61 @@
-# Development Rules — BruProp
+# BuProp
+
+Plataforma web para publicar, buscar, comparar y gestionar propiedades en alquiler o venta.
+
+**Stack:** Laravel 12 + Inertia v2 + React 19 + TypeScript + Tailwind CSS v4 + shadcn/ui (Radix, CVA) + PostgreSQL + spatie/laravel-permission.
+
+## Notas adicionales
+
+- El prototipo visual es `BuProp-prototipo.pen` (raíz). Para ver o comparar pantallas usar las herramientas MCP de Pencil (la app Pencil debe tener el archivo abierto). Internamente es JSON: `trace:report` lo lee sólo para listar los frames; nunca editarlo a mano.
+- Tailwind v4: no hay `tailwind.config.js`; los tokens de diseño viven en `resources/css/app.css`.
+- `CompareContext` (`resources/js/contexts/CompareContext.tsx`) ya existe: reutilizarlo, no reemplazarlo.
+- No instalar dependencias nuevas sin avisar antes.
+
+## Requerimientos y trazabilidad
+
+- Fuente de requerimientos: el TFG (historias HU-001 a HU-012 con criterios de aceptación). Están volcados en `docs/trazabilidad.yml`, con el código y los frames del `.pen` de cada historia.
+- Cada criterio tiene id `HU-XXX.CAn`. Todo test Pest que lo verifique empieza con ese id: `it('HU-012.CA3 no permite visitas duplicadas', ...)`.
+- Al terminar un cambio: actualizar `status`, `code` y `pencil` en `docs/trazabilidad.yml` y correr `composer trace` (corre Pest y regenera `docs/TRAZABILIDAD.md`). No editar `TRAZABILIDAD.md` a mano.
+- Un criterio sólo pasa a `done` si tiene un test que lo cubre y pasa.
+
+## Flujo de trabajo
+
+- Una rama por módulo del plan: `modulo/N-nombre` (ej. `modulo/3-moderacion`). Nunca commitear directo en `main`.
+- Commits chicos, mensaje en español con prefijo: `feat:`, `fix:`, `chore:`, `test:`, `docs:`.
+- Antes de cerrar: `composer test`, `npm run types`, `npm run lint` y `composer trace` sin errores.
+- No commitear `.env`, `.claude/settings.local.json` ni archivos de `storage/`.
+
+## Entorno
+
+- PostgreSQL por Docker (`docker compose -f docker-compose.dev.yml up -d`, puerto 5433). Los tests usan SQLite en memoria (`phpunit.xml`): evitar SQL específico de PostgreSQL en código que se testea, o envolverlo en un scope que se pueda adaptar.
+- Usuarios demo (contraseña `password`): `admin@buprop.com`, `maria@example.com` (owner), `carlos@inmobiliaria.com` (agency), `juan@example.com` (tenant).
+- IA: Ollama vía `config/services.php` (`OLLAMA_*`). Toda función con IA debe tener fallback por reglas si la API no responde.
+- Correo en local: usar `MAIL_MAILER=log` o Mailpit. Los correos se envían por Notifications en cola, disparados desde events/listeners.
+
+## Estado real del código (desvíos conocidos de estas reglas)
+
+Estas diferencias existen hoy. No renombrar en masa sin acordarlo; aplicar las reglas al código nuevo y corregir lo existente cuando se toque ese módulo.
+
+- El rol del interesado en código y base es `tenant` (no `interested`).
+- La entidad publicación es `Listing` (tabla `listings`, PK `listing_id`), no `Publication`. La propiedad es `Property` (PK `property_id`, dueño `owner_id`; publicador `publisher_id`).
+- Las entidades de dominio usan UUID como PK con nombre propio (`property_id`, `listing_id`, `city_id`), no `id`.
+- `users.is_active` es el booleano de cuenta activa.
+- Rutas en español heredadas: `/publicar`, `/preferencias`, `/registrarse`, `/comparador`. Las nuevas van en inglés.
+- `DashboardController` todavía usa `DB::table` y chequeos `hasRole` manuales; se migra en los módulos de publicaciones y moderación.
+- Componentes sin uso: `NaturalSearchBar`, `PropertyFilters`, `PropertyCardSelected`, `pages/welcome.tsx`.
+
+---
+
+# Development Rules — BuProp
 *(Laravel + Inertia + React + Tailwind + shadcn/ui)*
 
-Documento de lineamientos de desarrollo para mantener el código limpio, consistente, reutilizable y alineado con el prototipo visual definido para **BruProp**.
+Documento de lineamientos de desarrollo para mantener el código limpio, consistente, reutilizable y alineado con el prototipo visual definido para **BuProp**.
 
 ---
 
 ## 1. Resumen del proyecto
 
-**BruProp** es un prototipo web para la publicación, búsqueda, comparación y gestión de propiedades en alquiler o venta.
+**BuProp** es un prototipo web para la publicación, búsqueda, comparación y gestión de propiedades en alquiler o venta.
 
 El sistema permite que distintos tipos de usuarios interactúen dentro de una red inmobiliaria local:
 
@@ -149,7 +197,7 @@ Crear un componente nuevo solo si:
 
 - No existe uno equivalente.
 - Se va a reutilizar en más de una pantalla.
-- Representa una pieza propia del dominio de BruProp.
+- Representa una pieza propia del dominio de BuProp.
 
 Ejemplos válidos:
 

@@ -27,6 +27,8 @@ export default function Create({ neighborhoods }: CreateProps) {
   const [coverImageIndex, setCoverImageIndex] = useState<number>(0)
   
   const { data, setData, post, processing, errors } = useForm({
+    title: '',
+    description: '',
     property_type: '',
     address: '',
     neighborhood_id: '',
@@ -142,20 +144,12 @@ export default function Create({ neighborhoods }: CreateProps) {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    console.log('Enviando formulario...', data)
-    console.log('Processing:', processing)
-    console.log('Errors:', errors)
-    post('/publicar', {
-      onStart: () => console.log('Iniciando envío...'),
-      onSuccess: () => console.log('Éxito!'),
-      onError: (errors) => console.log('Errores:', errors),
-      onFinish: () => console.log('Finalizado')
-    })
+    post('/publicar')
   }
 
   return (
     <>
-      <Head title="Publicar Propiedad - Mi Alquiler" />
+      <Head title="Publicar propiedad - BuProp" />
       
       <div className="min-h-screen bg-background flex flex-col">
         <Navbar />
@@ -184,6 +178,30 @@ export default function Create({ neighborhoods }: CreateProps) {
                   <CardTitle>Información básica</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="title">Título de la publicación</Label>
+                    <Input
+                      id="title"
+                      value={data.title}
+                      maxLength={200}
+                      onChange={(e) => setData('title', e.target.value)}
+                      placeholder="Ej. Casa en alquiler con patio"
+                    />
+                    {errors.title && <p className="text-sm text-destructive">{errors.title}</p>}
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="description">Descripción</Label>
+                    <Textarea
+                      id="description"
+                      value={data.description}
+                      rows={4}
+                      onChange={(e) => setData('description', e.target.value)}
+                      placeholder="Describí la propiedad, sus ambientes, ubicación y principales características."
+                    />
+                    {errors.description && <p className="text-sm text-destructive">{errors.description}</p>}
+                  </div>
+
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-2">
                       <Label htmlFor="property_type">Tipo de propiedad</Label>

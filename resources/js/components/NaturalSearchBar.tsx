@@ -12,7 +12,7 @@ export function NaturalSearchBar({ initialValue = "", className }: NaturalSearch
   const [value, setValue] = useState(initialValue)
 
   const handleSearch = () => {
-    router.get("/", { q: value || undefined }, { preserveState: true, preserveScroll: true })
+    router.get("/properties", { q: value.trim() || undefined })
   }
 
   return (

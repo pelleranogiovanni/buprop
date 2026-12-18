@@ -79,6 +79,9 @@
         ],
         "pre-package-uninstall": [
             "Illuminate\\Foundation\\ComposerScripts::prePackageUninstall"
+        ],
+        "trace": [
+            "@php artisan trace:report --run-tests"
         ]
     },
     "extra": {

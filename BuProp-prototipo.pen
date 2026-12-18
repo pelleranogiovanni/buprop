@@ -20536,12 +20536,13 @@
                             "link": "https://unsplash.com/@asreynolds",
                             "author": "Alex Reynolds"
                           },
+                          "clip": true,
                           "width": "fill_container",
                           "height": 180,
                           "fill": {
                             "type": "image",
                             "enabled": true,
-                            "url": "images/generated-1782519910877.png",
+                            "url": "./images/generated-1782672287312.png",
                             "mode": "fill"
                           },
                           "cornerRadius": 10,
@@ -47486,6 +47487,14 @@
                       "name": "Casa en alquiler con patio",
                       "width": "fill_container",
                       "descendants": {
+                        "ocVhi": {
+                          "fill": {
+                            "type": "image",
+                            "enabled": true,
+                            "url": "https://images.unsplash.com/photo-1527248647512-3a668e6dc10b?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w4NDM0ODN8MHwxfHJhbmRvbXx8fHx8fHx8fDE3ODI2NzEwNjR8&ixlib=rb-4.1.0&q=80&w=1080",
+                            "mode": "fill"
+                          }
+                        },
                         "IMSod": {
                           "fill": "$badge-rent-bg",
                           "children": [
@@ -47534,6 +47543,14 @@
                       "name": "Departamento céntrico en alquiler",
                       "width": "fill_container",
                       "descendants": {
+                        "ocVhi": {
+                          "fill": {
+                            "type": "image",
+                            "enabled": true,
+                            "url": "https://images.unsplash.com/photo-1766227550187-bfe386773647?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w4NDM0ODN8MHwxfHJhbmRvbXx8fHx8fHx8fDE3ODI2NzEwNjR8&ixlib=rb-4.1.0&q=80&w=1080",
+                            "mode": "fill"
+                          }
+                        },
                         "IMSod": {
                           "fill": "$badge-rent-bg",
                           "children": [
@@ -47582,6 +47599,14 @@
                       "name": "Casa con garaje",
                       "width": "fill_container",
                       "descendants": {
+                        "ocVhi": {
+                          "fill": {
+                            "type": "image",
+                            "enabled": true,
+                            "url": "https://images.unsplash.com/photo-1780417880471-10aefa8e3271?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w4NDM0ODN8MHwxfHJhbmRvbXx8fHx8fHx8fDE3ODI2NzEwNjV8&ixlib=rb-4.1.0&q=80&w=1080",
+                            "mode": "fill"
+                          }
+                        },
                         "IMSod": {
                           "fill": "$badge-rent-bg",
                           "children": [
