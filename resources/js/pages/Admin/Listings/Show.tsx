@@ -1,7 +1,7 @@
 import { Head, Link, useForm, usePage } from '@inertiajs/react'
 import { ReactNode, useState } from 'react'
 import {
-    AlertTriangle, ArrowLeft, Building2, CalendarDays, Check, CircleCheck, CircleX, ExternalLink, Link2, MapPin, Star, User,
+    AlertTriangle, ArrowLeft, Ban, Building2, CalendarDays, Check, CircleCheck, CircleX, ExternalLink, Link2, MapPin, Star, User,
 } from 'lucide-react'
 import { AuthenticatedHeader } from '@/components/AuthenticatedHeader'
 import { PublicFooter } from '@/components/PublicFooter'
@@ -66,13 +66,14 @@ type PageProps = SharedData & { flash?: { moderationResult?: string | null } }
 // Detalle de revisión y moderación (TFG Fig. 33 y 34, HU-005).
 export default function AdminListingShow({ listing, options }: { listing: ReviewListing; options: Options }) {
     const { auth, flash } = usePage<PageProps>().props
-    const [modal, setModal] = useState<'approve' | 'reject' | null>(null)
+    const [modal, setModal] = useState<'approve' | 'reject' | 'suspend' | null>(null)
     // El resultado llega como flash; se cierra recordando qué flash ya se mostró.
     const [closedFlash, setClosedFlash] = useState<unknown>(null)
     const result = flash?.moderationResult && closedFlash !== flash ? flash.moderationResult : null
     const closeResult = () => setClosedFlash(flash)
     const approveForm = useForm({})
     const rejectForm = useForm({ reason: '' })
+    const suspendForm = useForm({ reason: '' })
 
     const inReview = listing.moderation_status === 'in_review'
     const cover = listing.images.find((image) => image.is_cover) ?? listing.images[0]
@@ -94,7 +95,18 @@ export default function AdminListingShow({ listing, options }: { listing: Review
             },
         })
 
-    const moderationError = (approveForm.errors as Record<string, string>).moderation ?? (rejectForm.errors as Record<string, string>).moderation
+    const suspend = () =>
+        suspendForm.post(`/admin/publicaciones/${listing.listing_id}/suspender`, {
+            preserveScroll: true,
+            onSuccess: () => {
+                setModal(null)
+                suspendForm.reset()
+            },
+        })
+
+    const moderationError = [approveForm, rejectForm, suspendForm]
+        .map((form) => (form.errors as Record<string, string>).moderation)
+        .find(Boolean)
 
     return (
         <>
@@ -126,7 +138,7 @@ export default function AdminListingShow({ listing, options }: { listing: Review
                         <div className="rounded-[12px] border border-[#FECACA] bg-[#FEF2F2] p-4 text-[13px] text-[#991B1B]">{moderationError}</div>
                     )}
 
-                    {!inReview && <DecisionBanner listing={listing} />}
+                    {!inReview && <DecisionBanner listing={listing} onSuspend={() => setModal('suspend')} />}
 
                     {/* Resumen */}
                     <div className="flex flex-wrap items-center justify-between gap-4 rounded-[12px] border border-border bg-card p-5">
@@ -303,6 +315,7 @@ export default function AdminListingShow({ listing, options }: { listing: Review
                             ) : (
                                 <p className="border-t border-border pt-4 text-[12px] text-[#64748B]">
                                     Esta publicación ya fue moderada. Si el publicador la edita, vuelve a revisión.
+                                    {listing.moderation_status === 'published' && ' Si hace falta, podés suspenderla desde el aviso de estado.'}
                                 </p>
                             )}
                         </aside>
@@ -355,6 +368,35 @@ export default function AdminListingShow({ listing, options }: { listing: Review
                 </DialogContent>
             </Dialog>
 
+            {/* Suspender una publicación publicada (TFG, Roles y permisos) */}
+            <Dialog open={modal === 'suspend'} onOpenChange={(open) => !open && setModal(null)}>
+                <DialogContent className="max-w-[520px] gap-4 p-6">
+                    <ModalHeader icon={<AlertTriangle className="h-5 w-5 text-[#DC2626]" />} tone="bg-[#FEE2E2]" title="Suspender publicación" description="La publicación dejará de mostrarse públicamente y volverá al publicador con el motivo para que la corrija." />
+                    <ModalSummary listing={listing} next="rejected" />
+                    <label className="flex flex-col gap-1.5">
+                        <span className="text-[13px] font-semibold text-[#0F172A]">Motivo de la suspensión <span className="text-[#DC2626]">*</span></span>
+                        <textarea
+                            value={suspendForm.data.reason}
+                            onChange={(event) => suspendForm.setData('reason', event.target.value)}
+                            rows={4}
+                            placeholder="Ej. Se recibieron reportes de que la propiedad ya no está disponible."
+                            className="w-full rounded-[8px] border border-border bg-[#F8FAFC] px-3 py-2 text-[14px] outline-none focus:border-primary"
+                        />
+                        {suspendForm.errors.reason ? (
+                            <span className="text-[12px] text-destructive">{suspendForm.errors.reason}</span>
+                        ) : (
+                            <span className="text-[11px] text-[#64748B]">Este motivo será visible para el propietario o inmobiliaria en su panel de publicaciones.</span>
+                        )}
+                    </label>
+                    <div className="flex justify-end gap-3">
+                        <button type="button" onClick={() => setModal(null)} className="rounded-[8px] border border-border px-4 py-2 text-[14px] hover:bg-muted">Cancelar</button>
+                        <button type="button" disabled={suspendForm.processing} onClick={suspend} className="inline-flex items-center gap-2 rounded-[8px] bg-[#DC2626] px-4 py-2 text-[14px] font-semibold text-white hover:bg-[#B91C1C] disabled:opacity-60">
+                            <Ban className="h-4 w-4" /> Confirmar suspensión
+                        </button>
+                    </div>
+                </DialogContent>
+            </Dialog>
+
             {/* Resultado */}
             <Dialog open={result !== null} onOpenChange={(open) => !open && closeResult()}>
                 <DialogContent className="max-w-[480px] gap-4 p-8 text-center">
@@ -362,12 +404,10 @@ export default function AdminListingShow({ listing, options }: { listing: Review
                         {result === 'published' ? <CircleCheck className="h-7 w-7 text-[#15803D]" /> : <AlertTriangle className="h-7 w-7 text-[#DC2626]" />}
                     </div>
                     <DialogTitle className="text-[18px] font-bold text-[#0F172A]">
-                        {result === 'published' ? 'Publicación aprobada' : 'Publicación rechazada'}
+                        {resultTitles[result ?? ''] ?? ''}
                     </DialogTitle>
                     <DialogDescription className="text-[14px] text-[#475569]">
-                        {result === 'published'
-                            ? 'La publicación fue aprobada correctamente y ya puede mostrarse públicamente.'
-                            : 'La publicación fue rechazada y el motivo quedó disponible para el publicador.'}
+                        {resultDescriptions[result ?? ''] ?? ''}
                     </DialogDescription>
                     <Link href="/admin/publicaciones" className="mx-auto rounded-[8px] bg-primary px-5 py-2.5 text-[14px] font-semibold text-primary-foreground hover:bg-primary/90">
                         Volver al panel de revisión
@@ -378,11 +418,23 @@ export default function AdminListingShow({ listing, options }: { listing: Review
     )
 }
 
+const resultTitles: Record<string, string> = {
+    published: 'Publicación aprobada',
+    rejected: 'Publicación rechazada',
+    suspended: 'Publicación suspendida',
+}
+
+const resultDescriptions: Record<string, string> = {
+    published: 'La publicación fue aprobada correctamente y ya puede mostrarse públicamente.',
+    rejected: 'La publicación fue rechazada y el motivo quedó disponible para el publicador.',
+    suspended: 'La publicación dejó de mostrarse públicamente y el motivo quedó disponible para el publicador.',
+}
+
 function label(options: Record<string, string>, value: string | null): string {
     return value ? options[value] ?? value : 'No informado'
 }
 
-function DecisionBanner({ listing }: { listing: ReviewListing }) {
+function DecisionBanner({ listing, onSuspend }: { listing: ReviewListing; onSuspend: () => void }) {
     const decision = listing.last_decision
     if (listing.moderation_status === 'published') {
         return (
@@ -395,15 +447,21 @@ function DecisionBanner({ listing }: { listing: ReviewListing }) {
                         <span className="text-[#64748B]">Aprobada el {formatDate(listing.published_at)}{decision?.admin_name ? ` por ${decision.admin_name}` : ''}</span>
                     </span>
                     <span className="text-[#334155]">Esta publicación ya fue aprobada y se encuentra disponible públicamente.</span>
-                    <Link href={`/properties/${listing.listing_id}`} className="inline-flex w-fit items-center gap-2 rounded-[8px] bg-primary px-4 py-2 font-semibold text-primary-foreground hover:bg-primary/90">
-                        <ExternalLink className="h-4 w-4" /> Ver publicación pública
-                    </Link>
+                    <div className="flex flex-wrap gap-2">
+                        <Link href={`/properties/${listing.listing_id}`} className="inline-flex w-fit items-center gap-2 rounded-[8px] bg-primary px-4 py-2 font-semibold text-primary-foreground hover:bg-primary/90">
+                            <ExternalLink className="h-4 w-4" /> Ver publicación pública
+                        </Link>
+                        <button type="button" onClick={onSuspend} className="inline-flex w-fit items-center gap-2 rounded-[8px] border border-[#FECACA] bg-white px-4 py-2 font-semibold text-[#DC2626] hover:bg-[#FEF2F2]">
+                            <Ban className="h-4 w-4" /> Suspender publicación
+                        </button>
+                    </div>
                 </div>
             </div>
         )
     }
 
     if (listing.moderation_status === 'rejected') {
+        const suspended = decision?.action === 'suspended'
         return (
             <div className="flex flex-wrap items-start gap-4 rounded-[12px] border border-[#FECACA] bg-[#FEF2F2] p-5">
                 <AlertTriangle className="h-6 w-6 text-[#DC2626]" />
@@ -411,10 +469,10 @@ function DecisionBanner({ listing }: { listing: ReviewListing }) {
                     <span className="flex flex-wrap items-center gap-2">
                         <span className="font-semibold text-[#0F172A]">Estado:</span>
                         <ModerationStatusBadge status="rejected" />
-                        <span className="text-[#64748B]">Rechazada el {formatDate(listing.rejected_at)}{decision?.admin_name ? ` por ${decision.admin_name}` : ''}</span>
+                        <span className="text-[#64748B]">{suspended ? 'Suspendida' : 'Rechazada'} el {formatDate(listing.rejected_at)}{decision?.admin_name ? ` por ${decision.admin_name}` : ''}</span>
                     </span>
                     <div className="rounded-[8px] border border-[#FECACA] bg-white p-3">
-                        <span className="text-[11px] text-[#64748B]">Motivo de rechazo</span>
+                        <span className="text-[11px] text-[#64748B]">{suspended ? 'Motivo de la suspensión' : 'Motivo de rechazo'}</span>
                         <p className="text-[14px] text-[#0F172A]">{decision?.reason ?? 'Sin motivo registrado.'}</p>
                     </div>
                     <span className="text-[#475569]">El publicador deberá corregir la publicación y enviarla nuevamente a revisión.</span>

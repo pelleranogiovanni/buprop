@@ -116,6 +116,7 @@ class ListingPublicationService
             'listing_id'          => $listing->listing_id,
             'moderation_status'   => $listing->moderation_status,
             'rejection_reason'    => $listing->latestRejectionReason(),
+            'rejection_action'    => $listing->latestRejection()?->action,
             'title'               => $property->title,
             'description'         => $property->description,
             'property_type'       => $property->property_type,

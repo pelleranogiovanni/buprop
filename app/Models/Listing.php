@@ -101,18 +101,26 @@ class Listing extends Model
     }
 
     /**
-     * Motivo del último rechazo informado por un administrador (HU-004 CA8).
+     * Último rechazo o suspensión informado por un administrador (HU-004 CA8).
      */
-    public function latestRejectionReason(): ?string
+    public function latestRejection(): ?ModerationLog
     {
         if ($this->moderation_status !== self::STATUS_REJECTED) {
             return null;
         }
 
         return $this->moderationLogs()
-            ->where('action', 'rejected')
+            ->whereIn('action', [ModerationLog::ACTION_REJECTED, ModerationLog::ACTION_SUSPENDED])
             ->latest()
-            ->value('reason');
+            ->first();
+    }
+
+    /**
+     * Motivo del último rechazo o suspensión (HU-004 CA8).
+     */
+    public function latestRejectionReason(): ?string
+    {
+        return $this->latestRejection()?->reason;
     }
 
     public function scopeOwnedBy(Builder $query, User $user): Builder

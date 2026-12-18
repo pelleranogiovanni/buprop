@@ -45,6 +45,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/{listing}', [\App\Http\Controllers\Admin\ListingModerationController::class, 'show'])->name('show');
         Route::post('/{listing}/aprobar', [\App\Http\Controllers\Admin\ListingModerationController::class, 'approve'])->name('approve');
         Route::post('/{listing}/rechazar', [\App\Http\Controllers\Admin\ListingModerationController::class, 'reject'])->name('reject');
+        Route::post('/{listing}/suspender', [\App\Http\Controllers\Admin\ListingModerationController::class, 'suspend'])->name('suspend');
     });
 
     // Contact requests

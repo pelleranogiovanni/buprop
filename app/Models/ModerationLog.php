@@ -17,6 +17,9 @@ class ModerationLog extends Model
 
     public const ACTION_REJECTED = 'rejected';
 
+    /** Baja de una publicación ya publicada (TFG, Roles y permisos: "aprobar, rechazar, suspender"). */
+    public const ACTION_SUSPENDED = 'suspended';
+
     protected $table = 'moderation_logs';
     protected $primaryKey = 'moderation_id';
 

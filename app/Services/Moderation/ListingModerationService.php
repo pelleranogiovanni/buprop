@@ -7,6 +7,7 @@ use App\Models\ModerationLog;
 use App\Models\User;
 use App\Notifications\ListingApproved;
 use App\Notifications\ListingRejected;
+use App\Notifications\ListingSuspended;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -52,6 +53,35 @@ class ListingModerationService
         });
 
         $listing->publisher->notify(new ListingRejected($listing, $reason));
+
+        return $listing;
+    }
+
+    /**
+     * Suspende una publicación ya publicada: deja de ser pública y vuelve al publicador
+     * como rechazada con el motivo, para que la corrija y la reenvíe a revisión.
+     * El DER no tiene un estado "suspendida": se usa rejected y la acción queda en el log.
+     */
+    public function suspend(Listing $listing, User $admin, string $reason): Listing
+    {
+        if ($listing->moderation_status !== Listing::STATUS_PUBLISHED) {
+            throw ValidationException::withMessages([
+                'moderation' => 'Sólo se pueden suspender publicaciones publicadas.',
+            ]);
+        }
+
+        $listing = DB::transaction(function () use ($listing, $admin, $reason) {
+            $listing->moderation_status = Listing::STATUS_REJECTED;
+            $listing->rejected_at = now();
+            $listing->published_at = null;
+            $listing->save();
+
+            $this->log($listing, $admin, ModerationLog::ACTION_SUSPENDED, $reason);
+
+            return $listing;
+        });
+
+        $listing->publisher->notify(new ListingSuspended($listing, $reason));
 
         return $listing;
     }

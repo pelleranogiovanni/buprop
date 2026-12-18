@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\RejectListingRequest;
+use App\Http\Requests\Admin\SuspendListingRequest;
 use App\Models\Listing;
 use App\Services\Moderation\ListingModerationService;
 use App\Services\Moderation\ModerationPanelService;
@@ -60,5 +61,14 @@ class ListingModerationController extends Controller
         return redirect()
             ->route('admin.listings.show', $listing)
             ->with('moderationResult', Listing::STATUS_REJECTED);
+    }
+
+    public function suspend(SuspendListingRequest $request, Listing $listing): RedirectResponse
+    {
+        $this->moderation->suspend($listing, $request->user(), $request->validated('reason'));
+
+        return redirect()
+            ->route('admin.listings.show', $listing)
+            ->with('moderationResult', 'suspended');
     }
 }

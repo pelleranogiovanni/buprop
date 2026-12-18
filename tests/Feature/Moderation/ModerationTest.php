@@ -10,6 +10,7 @@ use App\Models\Province;
 use App\Models\User;
 use App\Notifications\ListingApproved;
 use App\Notifications\ListingRejected;
+use App\Notifications\ListingSuspended;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Support\Facades\Notification;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -209,4 +210,53 @@ it('HU-005.CA4 filtra por usuario, tipo de operación y fecha', function () {
         ->and($ids(['date_to' => '2026-06-15']))->toBe([$old->listing_id])
         ->and($ids(['date_from' => '2026-06-01', 'date_to' => '2026-06-30', 'operation' => 'rent']))->toBe([$recent->listing_id])
         ->and($ids(['status' => 'rejected']))->toBe([]);
+});
+
+it('el admin puede suspender una publicación publicada con motivo (TFG, Roles y permisos)', function () {
+    $owner = moderationUser('owner');
+    $listing = listingFor($owner, ['moderation_status' => Listing::STATUS_PUBLISHED, 'published_at' => now()]);
+    $reason = 'Se recibieron reportes de que la propiedad ya no está disponible.';
+
+    $this->actingAs($this->admin)
+        ->post(route('admin.listings.suspend', $listing), ['reason' => ''])
+        ->assertSessionHasErrors(['reason' => 'Indicá el motivo de la suspensión.']);
+
+    $this->post(route('admin.listings.suspend', $listing), ['reason' => $reason])
+        ->assertRedirect(route('admin.listings.show', $listing))
+        ->assertSessionHas('moderationResult', 'suspended');
+
+    $listing->refresh();
+    expect($listing->moderation_status)->toBe(Listing::STATUS_REJECTED)
+        ->and($listing->published_at)->toBeNull()
+        ->and($listing->latestRejectionReason())->toBe($reason)
+        ->and(ModerationLog::sole()->action)->toBe('suspended');
+
+    Notification::assertSentTo($owner, ListingSuspended::class);
+
+    auth()->logout();
+    $this->get(route('properties.show', $listing))->assertNotFound();
+
+    // El publicador la ve como suspendida, la corrige y vuelve a revisión.
+    $this->actingAs($owner)
+        ->get(route('listings.edit', $listing))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('listing.rejection_action', 'suspended')
+            ->where('listing.rejection_reason', $reason));
+});
+
+it('sólo se suspenden publicaciones publicadas y sólo lo hace el admin', function () {
+    $owner = moderationUser('owner');
+    $inReview = listingFor($owner);
+    $published = listingFor($owner, ['moderation_status' => Listing::STATUS_PUBLISHED, 'published_at' => now()]);
+
+    $this->actingAs($this->admin)
+        ->post(route('admin.listings.suspend', $inReview), ['reason' => 'Motivo de prueba suficiente'])
+        ->assertSessionHasErrors('moderation');
+
+    $this->actingAs($owner)
+        ->post(route('admin.listings.suspend', $published), ['reason' => 'Motivo de prueba suficiente'])
+        ->assertForbidden();
+
+    expect($published->refresh()->moderation_status)->toBe(Listing::STATUS_PUBLISHED)
+        ->and(ModerationLog::count())->toBe(0);
 });
