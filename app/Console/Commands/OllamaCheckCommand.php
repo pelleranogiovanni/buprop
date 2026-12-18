@@ -41,7 +41,8 @@ class OllamaCheckCommand extends Command
             if ($tags->successful()) {
                 $names = collect($tags->json('models', []))->pluck('name')->filter()->values();
                 $this->info("Modelos disponibles ({$names->count()}): ".$names->implode(', '));
-                if ($names->isNotEmpty() && ! $names->contains($model)) {
+                $base = fn (string $name): string => str_ends_with($name, ':latest') ? substr($name, 0, -7) : $name;
+                if ($names->isNotEmpty() && ! $names->map($base)->contains($base($model))) {
                     $this->warn("El modelo \"{$model}\" no figura en la lista. Probá con uno de los de arriba usando --model=.");
                 }
             } else {
