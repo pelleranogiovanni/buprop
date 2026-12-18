@@ -60,16 +60,16 @@ stories:
     module: publications
     priority: Alta
     pencil: [ZUW1v, x97iP, rO21C, FdKF1, WKXuv]
-    code: [app/Http/Controllers/PublishController.php, app/Http/Requests/StoreListingRequest.php, app/Services/ListingPublicationService.php, resources/js/pages/Publish/Create.tsx]
+    code: [app/Http/Controllers/PublishController.php, app/Http/Requests/StoreListingRequest.php, app/Http/Requests/UpdateListingRequest.php, app/Http/Requests/Concerns/ListingFormRules.php, app/Services/ListingPublicationService.php, app/Services/PublisherDashboardService.php, app/Policies/ListingPolicy.php, app/Support/ListingTerms.php, resources/js/pages/Listings/Form.tsx, resources/js/pages/Publisher/Dashboard.tsx]
     criteria:
-      HU-004.CA1: { status: partial, text: "Con todos los campos requeridos la publicación queda en revisión" }
+      HU-004.CA1: { status: done, text: "Con todos los campos requeridos la publicación queda en revisión" }
       HU-004.CA2: { status: done, text: "Campo obligatorio omitido muestra los faltantes" }
       HU-004.CA3: { status: done, text: "Foto con formato o tamaño inválido se rechaza con mensaje" }
-      HU-004.CA4: { status: partial, text: "Requisitos: documentación, garantías, recibos, depósito, adelanto u otros" }
-      HU-004.CA5: { status: missing, text: "Condiciones: mascotas, niños o grupo familiar, forma de pago, servicios, uso permitido" }
-      HU-004.CA6: { status: missing, text: "Disponibilidad: disponible, reservada o no disponible y fecha opcional" }
-      HU-004.CA7: { status: partial, text: "Ubicación: dirección, barrio o zona y enlace de mapa opcional" }
-      HU-004.CA8: { status: partial, text: "El publicador ve el estado y el motivo de rechazo en su panel" }
+      HU-004.CA4: { status: done, text: "Requisitos: documentación, garantías, recibos, depósito, adelanto u otros" }
+      HU-004.CA5: { status: done, text: "Condiciones: mascotas, niños o grupo familiar, forma de pago, servicios, uso permitido" }
+      HU-004.CA6: { status: done, text: "Disponibilidad: disponible, reservada o no disponible y fecha opcional" }
+      HU-004.CA7: { status: done, text: "Ubicación: dirección, barrio o zona y enlace de mapa opcional" }
+      HU-004.CA8: { status: done, text: "El publicador ve el estado y el motivo de rechazo en su panel" }
       HU-004.CA9: { status: partial, text: "Al aprobar pasa a publicada y es visible en el listado" }
 
   HU-005:

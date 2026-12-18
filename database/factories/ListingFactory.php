@@ -24,7 +24,7 @@ class ListingFactory extends Factory
             'operation_type' => $operationType,
             'price' => $this->generatePrice($operationType, $propertyType),
             'currency' => 'ARS',
-            'availability_status' => fake()->randomElement(['available', 'reserved', 'rented', 'sold']),
+            'availability_status' => fake()->randomElement(['available', 'available', 'reserved', 'unavailable']),
             'moderation_status' => fake()->randomElement(['pending', 'approved', 'rejected']),
             'requirements' => $this->generateRequirements($operationType),
             'conditions' => $this->generateConditions($operationType),
@@ -56,40 +56,41 @@ class ListingFactory extends Factory
         return fake()->numberBetween($ranges[$propertyType][0], $ranges[$propertyType][1]);
     }
 
-    private function generateRequirements(string $operationType): string
+    /**
+     * Requisitos estructurados (se guardan como JSON en listings.requirements).
+     */
+    private function generateRequirements(string $operationType): array
     {
-        if ($operationType === 'rent') {
-            $requirements = [
-                'Recibo de sueldo, garantía propietaria',
-                'Ingresos demostrables, garantía propietaria o seguro de caución',
-                'Garantía propietaria excluyente, referencias comerciales',
-                'Documentación completa, ingresos en relación',
-            ];
-        } else {
-            $requirements = [
-                'Documentación completa, seña del 30%',
-                'Apto crédito hipotecario, documentación al día',
-                'Escritura lista, financiación disponible',
-                'Venta directa, documentación en regla',
-            ];
-        }
+        $documents = $operationType === 'rent'
+            ? fake()->randomElements(['payslip', 'guarantor', 'advance', 'deposit', 'id_documents'], fake()->numberBetween(1, 4))
+            : fake()->randomElements(['id_documents', 'deposit'], fake()->numberBetween(1, 2));
 
-        return fake()->randomElement($requirements);
+        return [
+            'documents' => array_values($documents),
+            'other'     => fake()->optional(0.3)->randomElement([
+                'Referencias comerciales',
+                'Apto crédito hipotecario',
+                'Seguro de caución',
+            ]),
+        ];
     }
 
-    private function generateConditions(string $operationType): ?string
+    /**
+     * Condiciones estructuradas (se guardan como JSON en listings.conditions).
+     */
+    private function generateConditions(string $operationType): array
     {
-        $conditions = [
-            'No fumadores. Expensas incluidas.',
-            'Se admiten mascotas pequeñas.',
-            'Inmueble en excelente estado.',
-            'Referencias comerciales excluyentes.',
-            'Solo personas responsables.',
-            'Todos los servicios incluidos.',
-            null, // Some listings may not have conditions
+        return [
+            'payment_method'     => fake()->randomElement(['transfer', 'cash', 'negotiable']),
+            'services_included'  => fake()->randomElement(['included', 'not_included', 'partial']),
+            'allowed_use'        => fake()->randomElement(['residential', 'commercial', 'negotiable']),
+            'availability_notes' => null,
+            'notes'              => fake()->optional(0.4)->randomElement([
+                'No fumadores.',
+                'Inmueble en excelente estado.',
+                'Solo personas responsables.',
+            ]),
         ];
-
-        return fake()->randomElement($conditions);
     }
 
     public function forProperty(Property $property): static
@@ -120,6 +121,23 @@ class ListingFactory extends Factory
         return $this->state(fn (array $attributes) => [
             'moderation_status' => 'approved',
             'published_at' => fake()->dateTimeBetween('-1 month', 'now'),
+        ]);
+    }
+
+    public function pending(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'moderation_status' => 'pending',
+            'published_at' => null,
+        ]);
+    }
+
+    public function rejected(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'moderation_status' => 'rejected',
+            'published_at' => null,
+            'rejected_at' => now(),
         ]);
     }
 

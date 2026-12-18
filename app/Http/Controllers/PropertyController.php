@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Listing;
 use App\Models\Neighborhood;
 use App\Services\ListingService;
+use App\Support\ListingTerms;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -53,9 +54,14 @@ class PropertyController extends Controller
             'publisher.roles',
         ])
             ->where('listing_id', $listingId)
-            ->where('availability_status', 'available')
-            ->where('moderation_status', 'approved')
             ->firstOrFail();
+
+        // Sólo las publicaciones aprobadas y disponibles son públicas; quien la publicó
+        // (o un administrador) puede verla en cualquier estado como vista previa.
+        $isPublic = $listing->moderation_status === 'approved' && $listing->availability_status === 'available';
+        $user = auth()->user();
+        $canPreview = $user && ((int) $user->id === (int) $listing->publisher_id || $user->hasRole('admin'));
+        abort_unless($isPublic || $canPreview, 404);
 
         $publisher = $listing->publisher;
         $isAgency = $publisher->hasRole('agency');
@@ -68,8 +74,11 @@ class PropertyController extends Controller
                 'currency'          => $listing->currency,
                 'availability_status' => $listing->availability_status,
                 'allow_messages'    => $listing->allow_messages,
-                'requirements'      => $listing->requirements,
-                'conditions'        => $listing->conditions,
+                'moderation_status' => $listing->moderation_status,
+                'requirements'      => $listing->requirementsText(),
+                'requirements_list' => ListingTerms::requirementsList($listing->requirements),
+                'conditions'        => $listing->conditionsText(),
+                'availability_notes' => $listing->conditions['availability_notes'],
                 'allows_pets'       => $listing->allows_pets,
                 'allows_children'   => $listing->allows_children,
                 'available_from'    => $listing->available_from,
@@ -105,6 +114,7 @@ class PropertyController extends Controller
                     ->values()
                     ->toArray(),
             ],
+            'isPreview'         => ! $isPublic,
             'similarProperties' => $this->listingService->getSimilar($listing, 3),
             'canRequestVisit'   => auth()->check() && auth()->user()->hasRole('tenant'),
         ]);

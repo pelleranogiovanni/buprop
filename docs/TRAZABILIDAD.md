@@ -2,14 +2,14 @@
 
 > Archivo generado por `php artisan trace:report` a partir de `docs/trazabilidad.yml`. No editar a mano.
 
-Criterios: 25 hechos, 16 parciales, 17 faltan, 0 difieren del diseño.
+Criterios: 31 hechos, 12 parciales, 15 faltan, 0 difieren del diseño.
 
 | HU | Historia | Módulo | Prioridad | Hechos | Parciales | Faltan | Difieren | Verificados por test |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | HU-001 | Registro de usuario y validación de perfil | Cuentas y acceso | Alta | 6/6 | 0 | 0 | 0 | 6/6 |
 | HU-002 | Inicio de sesión de usuario | Cuentas y acceso | Alta | 3/3 | 0 | 0 | 0 | 3/3 |
 | HU-003 | Gestión de usuarios y roles (administrador) | Usuarios y roles | Alta | 0/4 | 0 | 4 | 0 | 0/4 |
-| HU-004 | Publicación de propiedad con fotos, datos, requisitos y disponibilidad | Publicaciones | Alta | 2/9 | 5 | 2 | 0 | 3/9 |
+| HU-004 | Publicación de propiedad con fotos, datos, requisitos y disponibilidad | Publicaciones | Alta | 8/9 | 1 | 0 | 0 | 9/9 |
 | HU-005 | Validación de publicaciones (administrador) | Moderación | Alta | 0/4 | 2 | 2 | 0 | 0/4 |
 | HU-006 | Carga y gestión de preferencias de búsqueda | Búsqueda | Media | 4/7 | 1 | 2 | 0 | 0/7 |
 | HU-007 | Búsqueda de propiedades por filtros | Búsqueda | Alta | 5/8 | 2 | 1 | 0 | 0/8 |
@@ -78,19 +78,19 @@ Código: —
 ### HU-004 Publicación de propiedad con fotos, datos, requisitos y disponibilidad
 
 Pencil: `ZUW1v`, `x97iP`, `rO21C`, `FdKF1`, `WKXuv`  
-Código: `app/Http/Controllers/PublishController.php`, `app/Http/Requests/StoreListingRequest.php`, `app/Services/ListingPublicationService.php`, `resources/js/pages/Publish/Create.tsx`
+Código: `app/Http/Controllers/PublishController.php`, `app/Http/Requests/StoreListingRequest.php`, `app/Http/Requests/UpdateListingRequest.php`, `app/Http/Requests/Concerns/ListingFormRules.php`, `app/Services/ListingPublicationService.php`, `app/Services/PublisherDashboardService.php`, `app/Policies/ListingPolicy.php`, `app/Support/ListingTerms.php`, `resources/js/pages/Listings/Form.tsx`, `resources/js/pages/Publisher/Dashboard.tsx`
 
 | Criterio | Descripción | Estado | Tests |
 | --- | --- | --- | --- |
-| HU-004.CA1 | Con todos los campos requeridos la publicación queda en revisión | Parcial | 1 ok |
+| HU-004.CA1 | Con todos los campos requeridos la publicación queda en revisión | Hecho | 1 ok |
 | HU-004.CA2 | Campo obligatorio omitido muestra los faltantes | Hecho | 1 ok |
-| HU-004.CA3 | Foto con formato o tamaño inválido se rechaza con mensaje | Hecho | 1 ok |
-| HU-004.CA4 | Requisitos: documentación, garantías, recibos, depósito, adelanto u otros | Parcial | — |
-| HU-004.CA5 | Condiciones: mascotas, niños o grupo familiar, forma de pago, servicios, uso permitido | Falta | — |
-| HU-004.CA6 | Disponibilidad: disponible, reservada o no disponible y fecha opcional | Falta | — |
-| HU-004.CA7 | Ubicación: dirección, barrio o zona y enlace de mapa opcional | Parcial | — |
-| HU-004.CA8 | El publicador ve el estado y el motivo de rechazo en su panel | Parcial | — |
-| HU-004.CA9 | Al aprobar pasa a publicada y es visible en el listado | Parcial | — |
+| HU-004.CA3 | Foto con formato o tamaño inválido se rechaza con mensaje | Hecho | 2 ok |
+| HU-004.CA4 | Requisitos: documentación, garantías, recibos, depósito, adelanto u otros | Hecho | 1 ok |
+| HU-004.CA5 | Condiciones: mascotas, niños o grupo familiar, forma de pago, servicios, uso permitido | Hecho | 1 ok |
+| HU-004.CA6 | Disponibilidad: disponible, reservada o no disponible y fecha opcional | Hecho | 1 ok |
+| HU-004.CA7 | Ubicación: dirección, barrio o zona y enlace de mapa opcional | Hecho | 1 ok |
+| HU-004.CA8 | El publicador ve el estado y el motivo de rechazo en su panel | Hecho | 3 ok |
+| HU-004.CA9 | Al aprobar pasa a publicada y es visible en el listado | Parcial | 1 ok |
 
 ### HU-005 Validación de publicaciones (administrador)
 

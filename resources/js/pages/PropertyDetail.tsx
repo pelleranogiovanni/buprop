@@ -34,7 +34,10 @@ interface Property {
   availability_status?: string
   allow_messages?: boolean
   requirements?: string
+  requirements_list?: string[]
   conditions?: string
+  availability_notes?: string | null
+  moderation_status?: string
   allows_pets?: boolean
   allows_children?: boolean
   available_from: string
@@ -65,6 +68,7 @@ interface PropertyDetailProps {
   property: Property
   similarProperties?: SimilarProperty[]
   canRequestVisit?: boolean
+  isPreview?: boolean
 }
 
 const propertyTypeLabels: Record<string, string> = {
@@ -75,7 +79,7 @@ const propertyTypeLabels: Record<string, string> = {
 
 const CONTAINER = "mx-auto w-full max-w-[1200px] px-6 lg:px-0"
 
-export default function PropertyDetail({ property, similarProperties, canRequestVisit }: PropertyDetailProps) {
+export default function PropertyDetail({ property, similarProperties, canRequestVisit, isPreview = false }: PropertyDetailProps) {
   const { auth } = usePage<{
     auth: { user?: { id: number; name: string; email: string; phone?: string; roles?: Array<{ name: string }> } | null }
   }>().props
@@ -90,6 +94,14 @@ export default function PropertyDetail({ property, similarProperties, canRequest
 
       <div className="flex min-h-screen flex-col bg-[#F8FAFC]">
         {auth?.user ? <AuthenticatedHeader user={auth.user} /> : <PublicHeader />}
+
+        {isPreview && (
+          <div className="w-full border-b border-[#FDE68A] bg-[#FFFBEB]">
+            <div className={`${CONTAINER} py-2.5 text-[13px] text-[#92400E]`}>
+              Vista previa: esta publicación no es visible para el público hasta que un administrador la apruebe.
+            </div>
+          </div>
+        )}
 
         {/* Nav Bar */}
         <div className="w-full border-b border-border bg-card">

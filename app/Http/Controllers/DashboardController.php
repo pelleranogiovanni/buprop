@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\PublisherDashboardService;
 use App\Services\VisitRequestService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -10,12 +11,21 @@ use Inertia\Inertia;
 class DashboardController extends Controller
 {
     public function __construct(
-        private readonly VisitRequestService $visitRequestService
+        private readonly VisitRequestService $visitRequestService,
+        private readonly PublisherDashboardService $publisherDashboard
     ) {}
 
-    public function index()
+    public function index(Request $request)
     {
         $user = auth()->user();
+
+        // Panel de publicaciones del propietario / inmobiliaria (TFG Fig. 26).
+        if ($user->hasAnyRole(['owner', 'agency'])) {
+            return Inertia::render('Publisher/Dashboard', $this->publisherDashboard->build(
+                $user,
+                $request->only(['search', 'status', 'operation'])
+            ));
+        }
         
         // Query base
         $query = DB::table('listings')

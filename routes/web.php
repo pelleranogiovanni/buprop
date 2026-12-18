@@ -35,6 +35,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::middleware('role:owner|agency')->group(function () {
         Route::get('/publicar', [\App\Http\Controllers\PublishController::class, 'create'])->name('publish.create');
         Route::post('/publicar', [\App\Http\Controllers\PublishController::class, 'store'])->name('publish.store');
+        Route::get('/listings/{listing}/edit', [\App\Http\Controllers\PublishController::class, 'edit'])->name('listings.edit');
+        Route::put('/listings/{listing}', [\App\Http\Controllers\PublishController::class, 'update'])->name('listings.update');
     });
     Route::patch('/listings/{listing}/moderation', [\App\Http\Controllers\DashboardController::class, 'updateModeration'])->name('listings.moderation');
 

@@ -9,7 +9,7 @@ import {
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Link, router } from "@inertiajs/react"
-import { Menu, User, LogOut, Settings } from "lucide-react"
+import { Menu, User, LogOut, Settings, LayoutGrid } from "lucide-react"
 import { useState } from "react"
 import { useInitials } from "@/hooks/use-initials"
 
@@ -79,6 +79,12 @@ export function AuthenticatedHeader({ user }: AuthenticatedHeaderProps) {
                                 <p className="text-xs text-muted-foreground truncate">{user.email}</p>
                             </div>
                             <DropdownMenuSeparator />
+                            <DropdownMenuItem asChild>
+                                <Link href="/dashboard">
+                                    <LayoutGrid className="size-4" />
+                                    Mi panel
+                                </Link>
+                            </DropdownMenuItem>
                             <DropdownMenuItem asChild>
                                 <Link href="/settings/profile">
                                     <User className="size-4" />
