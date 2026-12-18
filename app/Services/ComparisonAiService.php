@@ -37,6 +37,7 @@ class ComparisonAiService
                     'stream' => false,
                     'format' => 'json',
                     'options' => ['temperature' => 0.2],
+                    'keep_alive' => '30m',
                 ]);
 
             if (! $response->successful()) {

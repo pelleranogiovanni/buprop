@@ -87,6 +87,7 @@ class NaturalLanguageSearchService
                     'stream'  => false,
                     'format'  => $this->schema(),
                     'options' => ['temperature' => 0],
+                    'keep_alive' => '30m',
                 ]);
 
             if (! $response->successful()) {

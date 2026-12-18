@@ -35,10 +35,29 @@ class Ollama
      */
     public static function request(array $config, ?int $timeout = null): PendingRequest
     {
-        $seconds = self::safeTimeout($timeout ?? (int) ($config['timeout'] ?? 25));
+        $seconds = max(1, $timeout ?? (int) ($config['timeout'] ?? 25));
+
+        // Un modelo local puede tardar más que el límite de PHP (30 s): se le da
+        // al request el tiempo de OLLAMA_TIMEOUT. Si PHP no deja extenderlo,
+        // la llamada se acota a lo que queda, para poder caer al respaldo.
+        if (! self::extendTimeLimit($seconds + self::SAFETY_MARGIN)) {
+            $seconds = self::safeTimeout($seconds);
+        }
+
         $request = Http::connectTimeout(min(5, $seconds))->timeout($seconds)->acceptJson();
 
         return empty($config['key']) ? $request : $request->withToken($config['key']);
+    }
+
+    private static function extendTimeLimit(int $seconds): bool
+    {
+        $limit = (int) ini_get('max_execution_time');
+
+        if ($limit <= 0) {
+            return true;
+        }
+
+        return function_exists('set_time_limit') && @set_time_limit($seconds);
     }
 
     /**
