@@ -69,7 +69,11 @@ export default function Register() {
     const [showConfirmPassword, setShowConfirmPassword] = useState(false)
 
     const { data, setData, post, processing, errors } = useForm({
-        name: '',
+        first_name: '',
+        last_name: '',
+        business_name: '',
+        tax_id: '',
+        license_number: '',
         email: '',
         phone: '',
         password: '',
@@ -254,30 +258,47 @@ export default function Register() {
                                     {/* Fields */}
                                     <div className="flex flex-col gap-4">
 
-                                        {/* Nombre completo */}
-                                        <div className="flex flex-col gap-[5px]">
-                                            <label
-                                                htmlFor="name"
-                                                className="text-[13px] font-medium text-[#0F172A]"
-                                            >
-                                                Nombre completo
-                                            </label>
-                                            <input
-                                                id="name"
-                                                type="text"
-                                                name="name"
-                                                value={data.name}
-                                                onChange={(e) => setData('name', e.target.value)}
-                                                placeholder="Tu nombre completo"
-                                                required
-                                                autoFocus
-                                                tabIndex={1}
-                                                autoComplete="name"
-                                                className={cn(inputBase, errors.name ? inputError : inputNormal)}
-                                            />
-                                            {errors.name && (
-                                                <p className="text-xs text-[#EF4444]">{errors.name}</p>
-                                            )}
+                                        {/* Nombre y apellido */}
+                                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                                            <div className="flex flex-col gap-[5px]">
+                                                <label htmlFor="first_name" className="text-[13px] font-medium text-[#0F172A]">
+                                                    Nombre
+                                                </label>
+                                                <input
+                                                    id="first_name"
+                                                    type="text"
+                                                    name="first_name"
+                                                    value={data.first_name}
+                                                    onChange={(e) => setData('first_name', e.target.value)}
+                                                    placeholder="Tu nombre"
+                                                    required
+                                                    autoFocus
+                                                    autoComplete="given-name"
+                                                    className={cn(inputBase, errors.first_name ? inputError : inputNormal)}
+                                                />
+                                                {errors.first_name && (
+                                                    <p className="text-xs text-[#EF4444]">{errors.first_name}</p>
+                                                )}
+                                            </div>
+                                            <div className="flex flex-col gap-[5px]">
+                                                <label htmlFor="last_name" className="text-[13px] font-medium text-[#0F172A]">
+                                                    Apellido
+                                                </label>
+                                                <input
+                                                    id="last_name"
+                                                    type="text"
+                                                    name="last_name"
+                                                    value={data.last_name}
+                                                    onChange={(e) => setData('last_name', e.target.value)}
+                                                    placeholder="Tu apellido"
+                                                    required
+                                                    autoComplete="family-name"
+                                                    className={cn(inputBase, errors.last_name ? inputError : inputNormal)}
+                                                />
+                                                {errors.last_name && (
+                                                    <p className="text-xs text-[#EF4444]">{errors.last_name}</p>
+                                                )}
+                                            </div>
                                         </div>
 
                                         {/* Email */}
@@ -296,7 +317,6 @@ export default function Register() {
                                                 onChange={(e) => setData('email', e.target.value)}
                                                 placeholder="tu@email.com"
                                                 required
-                                                tabIndex={2}
                                                 autoComplete="email"
                                                 className={cn(inputBase, errors.email ? inputError : inputNormal)}
                                             />
@@ -321,7 +341,6 @@ export default function Register() {
                                                 onChange={(e) => setData('phone', e.target.value)}
                                                 placeholder="+54 362 123-4567"
                                                 required
-                                                tabIndex={3}
                                                 autoComplete="tel"
                                                 className={cn(inputBase, errors.phone ? inputError : inputNormal)}
                                             />
@@ -329,6 +348,75 @@ export default function Register() {
                                                 <p className="text-xs text-[#EF4444]">{errors.phone}</p>
                                             )}
                                         </div>
+
+                                        {/* Datos de la inmobiliaria (HU-001 CA4) */}
+                                        {data.role === 'agency' && (
+                                            <div className="flex flex-col gap-4 rounded-lg border border-[#DDD6FE] bg-[#FAF5FF] p-4">
+                                                <div className="flex flex-col gap-1">
+                                                    <span className="text-[13px] font-semibold text-[#0F172A]">Datos de la inmobiliaria</span>
+                                                    <span className="text-[12px] leading-relaxed text-[#475569]">
+                                                        Estos datos respaldan tu cuenta y se muestran en tus publicaciones.
+                                                    </span>
+                                                </div>
+                                                <div className="flex flex-col gap-[5px]">
+                                                    <label htmlFor="business_name" className="text-[13px] font-medium text-[#0F172A]">
+                                                        Nombre comercial
+                                                    </label>
+                                                    <input
+                                                        id="business_name"
+                                                        type="text"
+                                                        name="business_name"
+                                                        value={data.business_name}
+                                                        onChange={(e) => setData('business_name', e.target.value)}
+                                                        placeholder="Ej. Inmobiliaria Centro"
+                                                        required
+                                                        autoComplete="organization"
+                                                        className={cn(inputBase, errors.business_name ? inputError : inputNormal)}
+                                                    />
+                                                    {errors.business_name && (
+                                                        <p className="text-xs text-[#EF4444]">{errors.business_name}</p>
+                                                    )}
+                                                </div>
+                                                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                                                    <div className="flex flex-col gap-[5px]">
+                                                        <label htmlFor="tax_id" className="text-[13px] font-medium text-[#0F172A]">
+                                                            CUIT
+                                                        </label>
+                                                        <input
+                                                            id="tax_id"
+                                                            type="text"
+                                                            name="tax_id"
+                                                            inputMode="numeric"
+                                                            value={data.tax_id}
+                                                            onChange={(e) => setData('tax_id', e.target.value)}
+                                                            placeholder="30-12345678-9"
+                                                            required
+                                                            className={cn(inputBase, errors.tax_id ? inputError : inputNormal)}
+                                                        />
+                                                        {errors.tax_id && (
+                                                            <p className="text-xs text-[#EF4444]">{errors.tax_id}</p>
+                                                        )}
+                                                    </div>
+                                                    <div className="flex flex-col gap-[5px]">
+                                                        <label htmlFor="license_number" className="text-[13px] font-medium text-[#0F172A]">
+                                                            Matrícula <span className="font-normal text-[#94A3B8]">(opcional)</span>
+                                                        </label>
+                                                        <input
+                                                            id="license_number"
+                                                            type="text"
+                                                            name="license_number"
+                                                            value={data.license_number}
+                                                            onChange={(e) => setData('license_number', e.target.value)}
+                                                            placeholder="Ej. CPI-1234"
+                                                            className={cn(inputBase, errors.license_number ? inputError : inputNormal)}
+                                                        />
+                                                        {errors.license_number && (
+                                                            <p className="text-xs text-[#EF4444]">{errors.license_number}</p>
+                                                        )}
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        )}
 
                                         {/* Contraseña */}
                                         <div className="flex flex-col gap-[5px]">
@@ -357,7 +445,6 @@ export default function Register() {
                                                     onChange={(e) => setData('password', e.target.value)}
                                                     placeholder="Mínimo 8 caracteres"
                                                     required
-                                                    tabIndex={4}
                                                     autoComplete="new-password"
                                                     className={cn(
                                                         inputBase,
@@ -379,7 +466,7 @@ export default function Register() {
                                                 </button>
                                             </div>
                                             <p className="text-[11px] leading-relaxed text-[#94A3B8]">
-                                                Mínimo 8 caracteres, una mayúscula, una minúscula y un número.
+                                                Mínimo 8 caracteres, una mayúscula, una minúscula, un número y un carácter especial.
                                             </p>
                                             {errors.password && (
                                                 <p className="text-xs text-[#EF4444]">{errors.password}</p>
@@ -413,7 +500,6 @@ export default function Register() {
                                                     onChange={(e) => setData('password_confirmation', e.target.value)}
                                                     placeholder="Repetí tu contraseña"
                                                     required
-                                                    tabIndex={5}
                                                     autoComplete="new-password"
                                                     className={cn(
                                                         inputBase,
@@ -449,7 +535,6 @@ export default function Register() {
                                     <div className="flex flex-col gap-3">
                                         <button
                                             type="submit"
-                                            tabIndex={6}
                                             disabled={processing}
                                             className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#3B5BDB] py-[13px] text-[15px] font-semibold text-white transition-colors hover:bg-[#2F4AC7] disabled:cursor-not-allowed disabled:opacity-60"
                                         >
@@ -464,7 +549,6 @@ export default function Register() {
                                             <span className="text-[13px] text-[#94A3B8]">¿Ya tenés cuenta?</span>
                                             <Link
                                                 href="/login"
-                                                tabIndex={7}
                                                 className="text-[13px] font-semibold text-[#3B5BDB] transition-colors hover:text-[#2F4AC7]"
                                             >
                                                 Iniciar sesión

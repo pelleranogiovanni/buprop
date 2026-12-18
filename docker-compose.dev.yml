@@ -23,6 +23,16 @@ services:
     networks:
       - buprop-network
 
+  # Correo de desarrollo: atrapa todos los mails. Bandeja web en http://localhost:8025
+  buprop-mailpit:
+    image: axllent/mailpit:latest
+    container_name: buprop-mailpit
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+    networks:
+      - buprop-network
+
 volumes:
   buprop-db-data:
 

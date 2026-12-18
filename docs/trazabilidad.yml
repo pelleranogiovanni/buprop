@@ -23,14 +23,14 @@ stories:
     module: accounts
     priority: Alta
     pencil: [ZDOCa]
-    code: [app/Http/Controllers/Auth/RegisterController.php, resources/js/pages/Onboarding/Register.tsx]
+    code: [app/Http/Controllers/Auth/RegisterController.php, app/Http/Requests/RegisterUserRequest.php, app/Services/UserRegistrationService.php, app/Http/Responses/VerifyEmailResponse.php, resources/js/pages/auth/register.tsx, resources/js/pages/auth/verify-email.tsx]
     criteria:
       HU-001.CA1: { status: done, text: "Email ya registrado muestra error" }
-      HU-001.CA2: { status: partial, text: "Contraseña inválida (mín. 8, mayúscula, minúscula, número, especial) avisa la restricción" }
-      HU-001.CA3: { status: partial, text: "Al elegir rol pide los datos mínimos de ese tipo de usuario" }
-      HU-001.CA4: { status: missing, text: "Inmobiliaria: nombre comercial, CUIT, matrícula, habilitación o documentación" }
+      HU-001.CA2: { status: done, text: "Contraseña inválida (mín. 8, mayúscula, minúscula, número, especial) avisa la restricción" }
+      HU-001.CA3: { status: done, text: "Al elegir rol pide los datos mínimos de ese tipo de usuario" }
+      HU-001.CA4: { status: done, text: "Inmobiliaria: nombre comercial, CUIT, matrícula, habilitación o documentación" }
       HU-001.CA5: { status: done, text: "Formulario incompleto indica campos obligatorios" }
-      HU-001.CA6: { status: missing, text: "Registro exitoso envía correo de validación para activar la cuenta" }
+      HU-001.CA6: { status: done, text: "Registro exitoso envía correo de validación para activar la cuenta" }
 
   HU-002:
     title: Inicio de sesión de usuario
@@ -41,7 +41,7 @@ stories:
     criteria:
       HU-002.CA1: { status: done, text: "Credenciales incorrectas muestran error" }
       HU-002.CA2: { status: done, text: "Usuario validado accede a la home" }
-      HU-002.CA3: { status: missing, text: "Usuario inactivo ve mensaje de bloqueo y pasos para reactivar" }
+      HU-002.CA3: { status: done, text: "Usuario inactivo ve mensaje de bloqueo y pasos para reactivar" }
 
   HU-003:
     title: Gestión de usuarios y roles (administrador)

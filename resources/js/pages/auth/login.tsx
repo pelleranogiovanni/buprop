@@ -86,6 +86,16 @@ export default function Login({ status, canResetPassword, canRegister }: LoginPr
                                     {({ processing, errors }) => (
                                         <>
                                             {/* Error banner */}
+                                            {/* Cuenta desactivada (HU-002 CA3) */}
+                                            {'account' in errors && (
+                                                <div className="flex items-start gap-2.5 rounded-lg border border-[#EF4444] bg-[#FEF2F2] px-4 py-3">
+                                                    <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0 text-[#EF4444]" />
+                                                    <p className="text-[13px] font-medium leading-[1.4] text-[#EF4444]">
+                                                        {(errors as Record<string, string>).account}
+                                                    </p>
+                                                </div>
+                                            )}
+
                                             {(errors.email || errors.password) && (
                                                 <div className="flex items-start gap-2.5 rounded-lg border border-[#EF4444] bg-[#FEF2F2] px-4 py-3">
                                                     <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0 text-[#EF4444]" />

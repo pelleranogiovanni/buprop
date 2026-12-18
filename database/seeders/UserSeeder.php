@@ -26,6 +26,7 @@ class UserSeeder extends Seeder
             'is_active' => true,
         ]);
         $admin->assignRole('admin');
+        $admin->markEmailAsVerified();
 
         // Owner user
         $owner = User::create([
@@ -41,6 +42,7 @@ class UserSeeder extends Seeder
             'is_active' => true,
         ]);
         $owner->assignRole('owner');
+        $owner->markEmailAsVerified();
 
         // Agency user
         $agency = User::create([
@@ -58,6 +60,7 @@ class UserSeeder extends Seeder
             'is_active' => true,
         ]);
         $agency->assignRole('agency');
+        $agency->markEmailAsVerified();
 
         // Tenant users (varios inquilinos)
         $tenants = [
@@ -94,6 +97,7 @@ class UserSeeder extends Seeder
                 'is_active' => true,
             ]);
             $tenant->assignRole('tenant');
+            $tenant->markEmailAsVerified();
         }
     }
 }
