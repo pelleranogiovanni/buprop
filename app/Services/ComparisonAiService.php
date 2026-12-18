@@ -6,6 +6,7 @@ use App\Models\Listing;
 use App\Models\SearchPreference;
 use App\Support\Ollama;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Throwable;
@@ -26,6 +27,13 @@ class ComparisonAiService
 
         if (! Ollama::isConfigured($config)) {
             return $this->comparisonService->fallbackAnalysis($listings, $preference, $fit);
+        }
+
+        // Un modelo local puede tardar bastante: se guarda la respuesta de la IA
+        // para no repetir la misma consulta (en desarrollo React la pide dos veces).
+        $cacheKey = $this->cacheKey($listings, $preference, $fit, (string) $config['model']);
+        if (is_array($cached = Cache::get($cacheKey))) {
+            return $cached;
         }
 
         try {
@@ -61,6 +69,7 @@ class ComparisonAiService
             }
 
             Log::info('Ollama comparison analysis ok', ['model' => $config['model']]);
+            Cache::put($cacheKey, $normalized, now()->addMinutes(30));
 
             return $normalized;
         } catch (Throwable $e) {
@@ -68,6 +77,22 @@ class ComparisonAiService
 
             return $this->comparisonService->fallbackAnalysis($listings, $preference, $fit);
         }
+    }
+
+    private function cacheKey(Collection $listings, SearchPreference $preference, array $fit, string $model): string
+    {
+        $listingsKey = $listings
+            ->map(fn (Listing $listing) => $listing->getKey().'@'.$listing->updated_at)
+            ->sort()
+            ->implode(',');
+
+        return 'comparison-ai:'.md5((string) json_encode([
+            $model,
+            $listingsKey,
+            $preference->getKey(),
+            (string) $preference->updated_at,
+            $fit,
+        ]));
     }
 
     /**
