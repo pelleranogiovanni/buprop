@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Casts\PreferenceNotes;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -51,7 +52,18 @@ class SearchPreference extends Model
             'has_income_proof' => 'boolean',
             'has_guarantor' => 'boolean',
             'desired_available_from' => 'date',
+            'notes' => PreferenceNotes::class,
         ];
+    }
+
+    /**
+     * Comodidades sin columna propia (pileta, aire, amueblado), guardadas en notes.
+     *
+     * @return array<int, string>
+     */
+    public function extraAmenities(): array
+    {
+        return $this->notes['extras'] ?? [];
     }
 
     public function user(): BelongsTo

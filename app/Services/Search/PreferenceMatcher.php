@@ -6,6 +6,7 @@ use App\Models\Listing;
 use App\Models\SearchPreference;
 use App\Support\SearchCatalog;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Compatibilidad entre una publicación y las preferencias del interesado (HU-006).
@@ -62,6 +63,9 @@ class PreferenceMatcher
         if ($preference->requires_children_allowed) {
             $criteria['requires_children_allowed'] = ['label' => 'Grupo familiar', 'value' => true];
         }
+        foreach ($preference->extraAmenities() as $extra) {
+            $criteria['amenity:'.$extra] = ['label' => SearchCatalog::FEATURES[$extra], 'value' => SearchCatalog::AMENITY_VALUES[$extra]];
+        }
         if ($preference->desired_available_from) {
             $criteria['desired_available_from'] = ['label' => 'Disponibilidad', 'value' => $preference->desired_available_from->format('Y-m-d')];
         }
@@ -82,7 +86,9 @@ class PreferenceMatcher
 
         foreach ($criteria as $key => $criterion) {
             $value = $criterion['value'];
-            $ok = match ($key) {
+            $ok = str_starts_with($key, 'amenity:')
+                ? in_array($value, (array) ($property->amenities ?? []), true)
+                : match ($key) {
                 'operation_type'  => $listing->operation_type === $value,
                 'property_type'   => $property->property_type === $value,
                 'neighborhood_id' => $property->neighborhood_id === $value,
@@ -129,6 +135,16 @@ class PreferenceMatcher
 
         foreach ($this->criteria($preference) as $key => $criterion) {
             $value = $criterion['value'];
+
+            if (str_starts_with($key, 'amenity:')) {
+                $exists = DB::table('properties as pa')
+                    ->whereColumn('pa.property_id', 'sp.property_id')
+                    ->whereJsonContains('pa.amenities', $value);
+                $parts[] = 'CASE WHEN EXISTS ('.$exists->toSql().') THEN 1 ELSE 0 END';
+                array_push($bindings, ...$exists->getBindings());
+
+                continue;
+            }
 
             switch ($key) {
                 case 'operation_type':

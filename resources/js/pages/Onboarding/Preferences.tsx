@@ -44,12 +44,16 @@ const STEPS: StepConfig[] = [
     { label: "Preferencias de búsqueda", state: "active" },
 ]
 
-// Sólo los criterios que guarda la tabla SearchPreference del DER (Tabla 33).
+// Pileta, aire y amueblado no tienen columna en SearchPreference (Tabla 33):
+// se guardan dentro de notes, sin cambiar la BD.
 const AMENITY_CHIPS = [
     { value: "patio", label: "Patio" },
     { value: "garage", label: "Garaje / cochera" },
     { value: "pets", label: "Apto mascotas" },
     { value: "family", label: "Apto grupo familiar" },
+    { value: "pool", label: "Pileta / piscina" },
+    { value: "air_conditioning", label: "Aire acondicionado" },
+    { value: "furnished", label: "Amueblado" },
 ]
 
 const CONDITION_OPTIONS = [

@@ -12,7 +12,7 @@ use Illuminate\Validation\Rule;
  */
 class SavePreferencesRequest extends FormRequest
 {
-    public const AMENITIES = ['patio', 'garage', 'pets', 'family'];
+    public const AMENITIES = ['patio', 'garage', 'pets', 'family', 'pool', 'air_conditioning', 'furnished'];
 
     public const CONDITIONS = ['income_proof', 'guarantor'];
 

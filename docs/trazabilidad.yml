@@ -89,7 +89,7 @@ stories:
     module: search
     priority: Media
     pencil: [wNnul, gn5G3, oZiWG]
-    code: [app/Http/Controllers/Onboarding/PreferencesController.php, app/Http/Requests/Preferences/SavePreferencesRequest.php, app/Services/Search/SearchPreferenceService.php, app/Services/Search/PreferenceMatcher.php, app/Services/TenantDashboardService.php, resources/js/pages/Onboarding/Preferences.tsx, resources/js/pages/Tenant/Dashboard.tsx, database/migrations/2026_12_18_100000_make_search_preference_operation_type_optional.php]
+    code: [app/Http/Controllers/Onboarding/PreferencesController.php, app/Http/Requests/Preferences/SavePreferencesRequest.php, app/Services/Search/SearchPreferenceService.php, app/Services/Search/PreferenceMatcher.php, app/Casts/PreferenceNotes.php, app/Services/TenantDashboardService.php, resources/js/pages/Onboarding/Preferences.tsx, resources/js/pages/Tenant/Dashboard.tsx, database/migrations/2026_12_18_100000_make_search_preference_operation_type_optional.php]
     criteria:
       HU-006.CA1: { status: done, text: "Registra operación, tipo, zona, precio, ambientes, dormitorios, baños, m², mascotas, grupo familiar, patio, garaje, comodidades y fecha" }
       HU-006.CA2: { status: done, text: "Sin preferencias, búsqueda y comparador funcionan normalmente" }

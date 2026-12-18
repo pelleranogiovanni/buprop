@@ -142,7 +142,41 @@ it('HU-006.CA1 registra todos los criterios de preferencia del TFG', function ()
         ->and($preference->has_income_proof)->toBeTrue()
         ->and($preference->has_guarantor)->toBeTrue()
         ->and($preference->desired_available_from->format('Y-m-d'))->toBe('2027-03-01')
-        ->and($preference->notes)->toBe('Cerca de escuelas.');
+        ->and($preference->notes)->toBe(['text' => 'Cerca de escuelas.', 'extras' => []]);
+});
+
+it('HU-006.CA1 guarda pileta, aire y amueblado dentro de notes, sin cambiar la BD', function () {
+    $tenant = searchUser('tenant');
+
+    $this->actingAs($tenant)->post(route('onboarding.preferences.store'), [
+        'amenities' => ['patio', 'pool', 'air_conditioning', 'furnished'],
+        'notes'     => 'Cerca de escuelas.',
+    ])->assertSessionHasNoErrors();
+
+    $preference = $tenant->searchPreference()->first();
+
+    expect($preference->needs_patio)->toBeTrue()
+        ->and($preference->extraAmenities())->toBe(['pool', 'air_conditioning', 'furnished'])
+        ->and($preference->notes['text'])->toBe('Cerca de escuelas.')
+        ->and(json_decode($preference->getRawOriginal('notes'), true))
+        ->toBe(['text' => 'Cerca de escuelas.', 'extras' => ['pool', 'air_conditioning', 'furnished']]);
+
+    $this->actingAs($tenant)->get(route('onboarding.preferences'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('preferences.amenities', ['patio', 'pool', 'air_conditioning', 'furnished'])
+            ->where('preferences.notes', 'Cerca de escuelas.'));
+});
+
+it('HU-006.CA4 la pileta cuenta para ordenar por compatibilidad', function () {
+    $tenant = tenantWithPreferences(['notes' => ['text' => null, 'extras' => ['pool']]]);
+    $sin = searchListing([], ['amenities' => []]);
+    $con = searchListing([], ['amenities' => ['piscina']]);
+
+    $this->actingAs($tenant)->get(route('properties.index'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('listings.data.0.listing_id', $con->listing_id)
+            ->where('listings.data.0.match.score', 1)
+            ->where('listings.data.1.listing_id', $sin->listing_id));
 });
 
 it('HU-006.CA1 permite guardar "Ambas" operaciones (sin operación elegida)', function () {

@@ -6,6 +6,7 @@ use App\Models\City;
 use App\Models\SearchPreference;
 use App\Models\User;
 use App\Support\SearchCatalog;
+use Illuminate\Support\Str;
 
 /**
  * Alta y edición de las preferencias del interesado (HU-006 CA1, CA3 y CA6).
@@ -44,7 +45,10 @@ class SearchPreferenceService
                 'desired_available_from'    => $blank('desired_available_from'),
                 'has_income_proof'          => in_array('income_proof', $conditions, true),
                 'has_guarantor'             => in_array('guarantor', $conditions, true),
-                'notes'                     => $blank('notes'),
+                'notes'                     => [
+                    'text'   => $blank('notes'),
+                    'extras' => array_values(array_intersect(array_keys(SearchCatalog::AMENITY_VALUES), $amenities)),
+                ],
             ]
         );
     }
@@ -78,18 +82,18 @@ class SearchPreferenceService
             'bedrooms'        => $preference->min_bedrooms ? (string) $preference->min_bedrooms : '',
             'bathrooms'       => $preference->min_bathrooms ? (string) $preference->min_bathrooms : '',
             'min_total_m2'    => $number($preference->min_total_m2),
-            'amenities'       => array_keys(array_filter([
+            'amenities'       => array_merge(array_keys(array_filter([
                 'patio'  => $preference->needs_patio,
                 'garage' => $preference->needs_garage,
                 'pets'   => $preference->requires_pets_allowed,
                 'family' => $preference->requires_children_allowed,
-            ])),
+            ])), $preference->extraAmenities()),
             'conditions'      => array_keys(array_filter([
                 'income_proof' => $preference->has_income_proof,
                 'guarantor'    => $preference->has_guarantor,
             ])),
             'desired_available_from' => $preference->desired_available_from?->format('Y-m-d') ?? '',
-            'notes'           => $preference->notes ?? '',
+            'notes'           => $preference->notes['text'] ?? '',
         ];
     }
 
@@ -136,6 +140,9 @@ class SearchPreferenceService
             'mascotas'       => $preference->requires_pets_allowed,
             'grupo familiar' => $preference->requires_children_allowed,
         ]));
+        foreach ($preference->extraAmenities() as $extra) {
+            $extras[] = Str::lower(SearchCatalog::FEATURES[$extra]);
+        }
         if ($extras !== []) {
             $chips[] = implode(', ', $extras);
         }
