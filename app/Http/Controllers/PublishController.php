@@ -61,6 +61,13 @@ class PublishController extends Controller
             $request->input('cover_image')
         );
 
+        // Sólo cambió la disponibilidad: sigue publicada, sin pasar por revisión.
+        if ($listing->moderation_status === Listing::STATUS_PUBLISHED) {
+            return redirect()
+                ->route('dashboard')
+                ->with('success', 'Actualizaste la disponibilidad de "'.$listing->property->title.'". La publicación sigue visible.');
+        }
+
         return $this->submittedRedirect($listing);
     }
 

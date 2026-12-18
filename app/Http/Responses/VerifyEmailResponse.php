@@ -19,7 +19,7 @@ class VerifyEmailResponse implements VerifyEmailResponseContract
         $user = $request->user();
 
         if ($user->hasRole('tenant')) {
-            $route = $user->searchPreference()->exists() ? 'properties.index' : 'onboarding.preferences';
+            $route = $user->searchPreference()->exists() ? 'dashboard' : 'onboarding.preferences';
 
             return redirect()->to(route($route, absolute: false).'?verified=1');
         }

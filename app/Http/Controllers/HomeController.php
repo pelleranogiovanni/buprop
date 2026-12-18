@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Neighborhood;
 use App\Services\ListingService;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -16,6 +17,7 @@ class HomeController extends Controller
     {
         return Inertia::render('Home', [
             'featuredListings' => $this->listingService->getFeatured(3),
+            'neighborhoods'    => Neighborhood::getByCity('Villa Ángela'),
             'auth' => [
                 'user' => auth()->check() ? auth()->user()->load('roles') : null,
             ],

@@ -1,0 +1,491 @@
+<?php
+
+use App\Models\City;
+use App\Models\Country;
+use App\Models\Listing;
+use App\Models\Neighborhood;
+use App\Models\Property;
+use App\Models\Province;
+use App\Models\SearchPreference;
+use App\Models\User;
+use Database\Seeders\RolesAndPermissionsSeeder;
+use Illuminate\Support\Facades\Http;
+use Inertia\Testing\AssertableInertia as Assert;
+
+beforeEach(function () {
+    config(['services.ollama.key' => null]);
+    $this->seed(RolesAndPermissionsSeeder::class);
+
+    $country = Country::create(['name' => 'Argentina']);
+    $province = Province::create(['country_id' => $country->country_id, 'name' => 'Chaco']);
+    $this->city = City::create(['province_id' => $province->province_id, 'name' => 'Villa Ángela']);
+    $this->centro = Neighborhood::create(['city_id' => $this->city->city_id, 'name' => 'Centro']);
+    $this->norte = Neighborhood::create(['city_id' => $this->city->city_id, 'name' => 'Barrio Norte']);
+
+    $this->publisher = searchUser('owner');
+});
+
+function searchUser(string $role): User
+{
+    $user = User::factory()->create();
+    $user->assignRole($role);
+
+    return $user;
+}
+
+/**
+ * Publicación publicada y disponible, con valores neutros que cada test ajusta.
+ */
+function searchListing(array $listing = [], array $property = []): Listing
+{
+    $test = test();
+
+    $propertyModel = Property::factory()->create([
+        'owner_id'        => $test->publisher->id,
+        'city_id'         => $test->city->city_id,
+        'neighborhood_id' => $test->centro->neighborhood_id,
+        'property_type'   => 'house',
+        'title'           => 'Propiedad de prueba',
+        'rooms'           => 3,
+        'bedrooms'        => 2,
+        'bathrooms'       => 1,
+        'covered_m2'      => 80,
+        'total_m2'        => 100,
+        'has_patio'       => false,
+        'has_garage'      => false,
+        'amenities'       => [],
+        'map_url'         => null,
+        ...$property,
+    ]);
+
+    return Listing::factory()->create([
+        'property_id'         => $propertyModel->property_id,
+        'publisher_id'        => $test->publisher->id,
+        'operation_type'      => 'rent',
+        'price'               => 200000,
+        'currency'            => 'ARS',
+        'availability_status' => 'available',
+        'moderation_status'   => Listing::STATUS_PUBLISHED,
+        'published_at'        => now(),
+        'allows_pets'         => false,
+        'allows_children'     => false,
+        'available_from'      => null,
+        ...$listing,
+    ]);
+}
+
+/**
+ * Ids de los resultados de /properties con esos parámetros.
+ *
+ * @return array<int, string>
+ */
+function searchIds(array $params = [], ?User $user = null): array
+{
+    $test = test();
+    $request = $user ? $test->actingAs($user) : $test;
+    $ids = [];
+
+    $request->get(route('properties.index', $params))
+        ->assertOk()
+        ->assertInertia(function (Assert $page) use (&$ids) {
+            $ids = collect($page->toArray()['props']['listings']['data'])->pluck('listing_id')->all();
+        });
+
+    return $ids;
+}
+
+function tenantWithPreferences(array $preferences = []): User
+{
+    $tenant = searchUser('tenant');
+    SearchPreference::create(['user_id' => $tenant->id, ...$preferences]);
+
+    return $tenant;
+}
+
+// ── HU-006 Preferencias ──────────────────────────────────────────────────────
+
+it('HU-006.CA1 registra todos los criterios de preferencia del TFG', function () {
+    $tenant = searchUser('tenant');
+
+    $this->actingAs($tenant)->post(route('onboarding.preferences.store'), [
+        'operation_type'         => 'rent',
+        'property_type'          => 'house',
+        'neighborhood_id'        => $this->centro->neighborhood_id,
+        'min_price'              => 100000,
+        'max_price'              => 300000,
+        'currency'               => 'ARS',
+        'rooms'                  => 3,
+        'bedrooms'               => 2,
+        'bathrooms'              => 1,
+        'min_total_m2'           => 80,
+        'amenities'              => ['patio', 'garage', 'pets', 'family'],
+        'conditions'             => ['income_proof', 'guarantor'],
+        'desired_available_from' => '2027-03-01',
+        'notes'                  => 'Cerca de escuelas.',
+    ])->assertSessionHasNoErrors()->assertRedirect(route('dashboard'));
+
+    $preference = $tenant->searchPreference()->first();
+
+    expect($preference->operation_type)->toBe('rent')
+        ->and($preference->property_type)->toBe('house')
+        ->and($preference->neighborhood_id)->toBe($this->centro->neighborhood_id)
+        ->and((float) $preference->min_price)->toBe(100000.0)
+        ->and((float) $preference->max_price)->toBe(300000.0)
+        ->and($preference->min_rooms)->toBe(3)
+        ->and($preference->min_bedrooms)->toBe(2)
+        ->and($preference->min_bathrooms)->toBe(1)
+        ->and((float) $preference->min_total_m2)->toBe(80.0)
+        ->and($preference->needs_patio)->toBeTrue()
+        ->and($preference->needs_garage)->toBeTrue()
+        ->and($preference->requires_pets_allowed)->toBeTrue()
+        ->and($preference->requires_children_allowed)->toBeTrue()
+        ->and($preference->has_income_proof)->toBeTrue()
+        ->and($preference->has_guarantor)->toBeTrue()
+        ->and($preference->desired_available_from->format('Y-m-d'))->toBe('2027-03-01')
+        ->and($preference->notes)->toBe('Cerca de escuelas.');
+});
+
+it('HU-006.CA1 permite guardar "Ambas" operaciones (sin operación elegida)', function () {
+    $tenant = searchUser('tenant');
+
+    $this->actingAs($tenant)->post(route('onboarding.preferences.store'), ['operation_type' => '', 'bedrooms' => 2])
+        ->assertSessionHasNoErrors();
+
+    expect($tenant->searchPreference()->first()->operation_type)->toBeNull();
+});
+
+it('HU-006.CA2 sin preferencias la búsqueda y el comparador funcionan normalmente', function () {
+    $tenant = searchUser('tenant');
+    $a = searchListing(['created_at' => now()->subDay()]);
+    $b = searchListing();
+
+    expect(searchIds([], $tenant))->toBe([$b->listing_id, $a->listing_id]);
+
+    $this->actingAs($tenant)->get(route('properties.index'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('hasPreferences', false)
+            ->where('filters.sort', 'newest')
+            ->where('listings.data.0.match', null));
+
+    $this->actingAs($tenant)->get(route('compare'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->component('Compare')->where('aiEnabled', false));
+});
+
+it('HU-006.CA3 con preferencias parciales sólo se consideran los datos informados', function () {
+    $tenant = tenantWithPreferences(['operation_type' => null, 'min_bedrooms' => 2, 'needs_patio' => true]);
+    searchListing(['operation_type' => 'sale'], ['bedrooms' => 3, 'has_patio' => true]);
+
+    $this->actingAs($tenant)->get(route('properties.index'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('listings.data.0.match.total', 2)
+            ->where('listings.data.0.match.score', 2)
+            ->where('listings.data.0.match.compatible', true));
+});
+
+it('HU-006.CA4 el panel del interesado muestra propiedades recomendadas según sus preferencias', function () {
+    $tenant = tenantWithPreferences(['operation_type' => 'rent', 'needs_garage' => true]);
+    $best = searchListing([], ['has_garage' => true, 'title' => 'Casa con garaje']);
+    $partial = searchListing([], ['has_garage' => false]);
+    searchListing(['operation_type' => 'sale'], ['has_garage' => false]);
+
+    $this->actingAs($tenant)->get(route('dashboard'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('Tenant/Dashboard')
+            ->has('recommended', 2)
+            ->where('recommended.0.listing_id', $best->listing_id)
+            ->where('recommended.1.listing_id', $partial->listing_id)
+            ->has('preferences'));
+});
+
+it('HU-006.CA4 sin preferencias el panel invita a cargarlas y no recomienda', function () {
+    $tenant = searchUser('tenant');
+    searchListing();
+
+    $this->actingAs($tenant)->get(route('dashboard'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('Tenant/Dashboard')
+            ->where('preferences', null)
+            ->has('recommended', 0));
+});
+
+it('HU-006.CA5 en búsquedas manuales los filtros mandan y las preferencias sólo ordenan', function () {
+    $tenant = tenantWithPreferences(['property_type' => 'house', 'needs_patio' => true]);
+    $newerApartment = searchListing(['created_at' => now()], ['property_type' => 'apartment']);
+    $olderHouse = searchListing(['created_at' => now()->subDays(3)], ['property_type' => 'house', 'has_patio' => true]);
+    searchListing(['operation_type' => 'sale'], ['property_type' => 'house', 'has_patio' => true]);
+
+    // El filtro manual (alquiler) excluye la venta aunque coincida con las preferencias,
+    // y la casa con patio sube primero aunque sea más vieja.
+    expect(searchIds(['operation_type' => 'rent'], $tenant))->toBe([$olderHouse->listing_id, $newerApartment->listing_id]);
+});
+
+it('HU-006.CA6 modificar las preferencias actualiza el perfil y el formulario las precarga', function () {
+    $tenant = tenantWithPreferences(['operation_type' => 'rent', 'max_price' => 200000, 'needs_patio' => true]);
+
+    $this->actingAs($tenant)->get(route('onboarding.preferences'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('Onboarding/Preferences')
+            ->where('isOnboarding', false)
+            ->where('preferences.operation_type', 'rent')
+            ->where('preferences.max_price', '200000')
+            ->where('preferences.amenities', ['patio']));
+
+    $this->actingAs($tenant)->post(route('onboarding.preferences.store'), [
+        'operation_type' => 'sale',
+        'max_price'      => 50000000,
+        'amenities'      => ['garage'],
+    ])->assertSessionHasNoErrors();
+
+    $preference = $tenant->searchPreference()->first();
+    expect(SearchPreference::where('user_id', $tenant->id)->count())->toBe(1)
+        ->and($preference->operation_type)->toBe('sale')
+        ->and((float) $preference->max_price)->toBe(50000000.0)
+        ->and($preference->needs_patio)->toBeFalse()
+        ->and($preference->needs_garage)->toBeTrue();
+});
+
+it('HU-006.CA7 la comparación muestra una evaluación según las preferencias', function () {
+    $tenant = tenantWithPreferences(['operation_type' => 'rent', 'max_price' => 250000, 'min_bedrooms' => 2]);
+    $a = searchListing(['price' => 200000], ['bedrooms' => 2, 'title' => 'Casa dentro del presupuesto']);
+    $b = searchListing(['price' => 400000], ['bedrooms' => 1, 'title' => 'Casa cara']);
+
+    $this->actingAs($tenant)
+        ->postJson(route('comparisons.analyze'), ['listing_ids' => [$a->listing_id, $b->listing_id]])
+        ->assertOk()
+        ->assertJsonPath('analysis.recommended_listing_id', $a->listing_id)
+        ->assertJsonPath('analysis.source', 'fallback')
+        ->assertJsonCount(2, 'structuredFit');
+});
+
+// ── HU-007 Búsqueda por filtros ──────────────────────────────────────────────
+
+it('HU-007.CA1 filtra por tipo de operación', function () {
+    $rent = searchListing(['operation_type' => 'rent']);
+    searchListing(['operation_type' => 'sale']);
+
+    expect(searchIds(['operation_type' => 'rent']))->toBe([$rent->listing_id]);
+});
+
+it('HU-007.CA2 filtra por barrio o zona', function () {
+    searchListing();
+    $norte = searchListing([], ['neighborhood_id' => $this->norte->neighborhood_id]);
+
+    expect(searchIds(['neighborhood_id' => $this->norte->neighborhood_id]))->toBe([$norte->listing_id]);
+});
+
+it('HU-007.CA3 filtra por rango de precio', function () {
+    searchListing(['price' => 90000]);
+    $inside = searchListing(['price' => 150000]);
+    searchListing(['price' => 400000]);
+
+    expect(searchIds(['min_price' => 100000, 'max_price' => 200000]))->toBe([$inside->listing_id]);
+});
+
+it('HU-007.CA4 filtra por cantidad mínima de ambientes, dormitorios y baños', function () {
+    $big = searchListing([], ['rooms' => 5, 'bedrooms' => 3, 'bathrooms' => 2]);
+    searchListing([], ['rooms' => 5, 'bedrooms' => 3, 'bathrooms' => 1]);
+    searchListing([], ['rooms' => 2, 'bedrooms' => 1, 'bathrooms' => 2]);
+
+    expect(searchIds(['rooms' => 4, 'bedrooms' => 3, 'bathrooms' => 2]))->toBe([$big->listing_id]);
+});
+
+it('HU-007.CA5 aplica los filtros avanzados', function () {
+    $match = searchListing(
+        ['allows_pets' => true, 'allows_children' => true, 'available_from' => '2027-01-10'],
+        ['has_patio' => true, 'has_garage' => true, 'total_m2' => 150, 'amenities' => ['piscina']]
+    );
+    searchListing(['allows_pets' => false, 'allows_children' => true], ['has_patio' => true, 'has_garage' => true, 'total_m2' => 150]);
+    searchListing(['allows_pets' => true, 'allows_children' => true, 'available_from' => '2027-06-01'], ['has_patio' => true, 'has_garage' => true, 'total_m2' => 150, 'amenities' => ['piscina']]);
+    searchListing(['allows_pets' => true, 'allows_children' => true], ['has_patio' => true, 'has_garage' => true, 'total_m2' => 60, 'amenities' => ['piscina']]);
+
+    expect(searchIds([
+        'features'       => ['pets', 'family', 'patio', 'garage', 'pool'],
+        'min_m2'         => 100,
+        'available_from' => '2027-02-01',
+    ]))->toBe([$match->listing_id]);
+});
+
+it('HU-007.CA6 prioriza los filtros manuales y destaca las propiedades compatibles con las preferencias', function () {
+    $tenant = tenantWithPreferences(['needs_garage' => true, 'requires_pets_allowed' => true]);
+    $plain = searchListing(['created_at' => now()], ['bedrooms' => 2]);
+    $compatible = searchListing(['allows_pets' => true, 'created_at' => now()->subWeek()], ['bedrooms' => 2, 'has_garage' => true]);
+    searchListing(['allows_pets' => true], ['bedrooms' => 1, 'has_garage' => true]);
+
+    $this->actingAs($tenant)->get(route('properties.index', ['bedrooms' => 2]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('filters.sort', 'relevance')
+            ->has('listings.data', 2)
+            ->where('listings.data.0.listing_id', $compatible->listing_id)
+            ->where('listings.data.0.match.compatible', true)
+            ->where('listings.data.1.listing_id', $plain->listing_id)
+            ->where('listings.data.1.match.compatible', false));
+
+    // El orden elegido por el usuario pisa al de relevancia.
+    expect(searchIds(['bedrooms' => 2, 'sort' => 'newest'], $tenant))->toBe([$plain->listing_id, $compatible->listing_id]);
+});
+
+it('HU-007.CA7 sólo muestra publicaciones publicadas y disponibles', function () {
+    $visible = searchListing();
+    searchListing(['moderation_status' => Listing::STATUS_IN_REVIEW, 'published_at' => null]);
+    searchListing(['moderation_status' => Listing::STATUS_REJECTED, 'published_at' => null]);
+    searchListing(['availability_status' => 'reserved']);
+    searchListing(['availability_status' => 'unavailable']);
+
+    expect(searchIds())->toBe([$visible->listing_id]);
+});
+
+it('HU-007.CA8 sin coincidencias no devuelve resultados', function () {
+    searchListing(['operation_type' => 'rent']);
+
+    $this->get(route('properties.index', ['operation_type' => 'sale']))
+        ->assertInertia(fn (Assert $page) => $page->where('listings.total', 0)->has('listings.data', 0));
+});
+
+it('ignora valores de filtro inválidos', function () {
+    $listing = searchListing();
+
+    expect(searchIds(['operation_type' => 'x', 'bedrooms' => 'muchos', 'features' => ['jacuzzi'], 'neighborhood_id' => 'abc']))
+        ->toBe([$listing->listing_id]);
+});
+
+// ── HU-008 Lenguaje natural ──────────────────────────────────────────────────
+
+it('HU-008.CA1 interpreta "alquiler de 2 dormitorios en el centro hasta $200000"', function () {
+    $match = searchListing(['operation_type' => 'rent', 'price' => 180000], ['bedrooms' => 2]);
+    searchListing(['operation_type' => 'rent', 'price' => 250000], ['bedrooms' => 2]);
+    searchListing(['operation_type' => 'sale', 'price' => 150000], ['bedrooms' => 2]);
+    searchListing(['operation_type' => 'rent', 'price' => 150000], ['bedrooms' => 2, 'neighborhood_id' => $this->norte->neighborhood_id]);
+    searchListing(['operation_type' => 'rent', 'price' => 150000], ['bedrooms' => 1]);
+
+    $this->get(route('properties.index', ['q' => 'alquiler de 2 dormitorios en el centro hasta $200000']))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('interpretation.understood', true)
+            ->where('interpretation.source', 'rules')
+            ->where('filters.operation_type', 'rent')
+            ->where('filters.bedrooms', 2)
+            ->where('filters.max_price', 200000)
+            ->where('filters.neighborhood_id', $this->centro->neighborhood_id)
+            ->has('listings.data', 1)
+            ->where('listings.data.0.listing_id', $match->listing_id));
+});
+
+it('HU-008.CA1 interpreta "casa en venta con patio y garaje"', function () {
+    $match = searchListing(['operation_type' => 'sale'], ['property_type' => 'house', 'has_patio' => true, 'has_garage' => true]);
+    searchListing(['operation_type' => 'sale'], ['property_type' => 'house', 'has_patio' => true, 'has_garage' => false]);
+    searchListing(['operation_type' => 'sale'], ['property_type' => 'apartment', 'has_patio' => true, 'has_garage' => true]);
+
+    expect(searchIds(['q' => 'Casa en venta con patio y garaje']))->toBe([$match->listing_id]);
+});
+
+it('HU-008.CA2 considera ubicación, precio, tipo, ambientes, mascotas, garaje y patio', function () {
+    $this->get(route('properties.index', ['q' => 'Departamento en Barrio Norte con 3 ambientes, cochera, patio, que acepte mascotas, desde 100 mil hasta 1,5 millones']))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('filters.property_type', 'apartment')
+            ->where('filters.neighborhood_id', $this->norte->neighborhood_id)
+            ->where('filters.rooms', 3)
+            ->where('filters.min_price', 100000)
+            ->where('filters.max_price', 1500000)
+            ->where('filters.features', ['patio', 'garage', 'pets'])
+            ->has('chips', 8));
+});
+
+it('HU-008.CA2 usa los criterios estructurados que devuelve Ollama y los valida', function () {
+    config(['services.ollama.key' => 'test-key', 'services.ollama.url' => 'https://ollama.test/api/generate']);
+    Http::fake(['ollama.test/*' => Http::response(['response' => json_encode([
+        'operation_type' => 'rent',
+        'property_type'  => 'castillo',
+        'neighborhood'   => 'Barrio Norte',
+        'max_price'      => 300000,
+        'features'       => ['garage', 'helipuerto'],
+    ])])]);
+
+    $match = searchListing(['price' => 250000], ['neighborhood_id' => $this->norte->neighborhood_id, 'has_garage' => true]);
+    searchListing(['price' => 250000], ['has_garage' => true]);
+
+    $this->get(route('properties.index', ['q' => 'algo para alquilar por el norte con lugar para el auto']))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('interpretation.source', 'ai')
+            ->where('filters.operation_type', 'rent')
+            ->missing('filters.property_type')
+            ->where('filters.features', ['garage'])
+            ->has('listings.data', 1)
+            ->where('listings.data.0.listing_id', $match->listing_id));
+
+    Http::assertSentCount(1);
+});
+
+it('HU-008.CA2 si Ollama falla usa las reglas de interpretación', function () {
+    config(['services.ollama.key' => 'test-key', 'services.ollama.url' => 'https://ollama.test/api/generate']);
+    Http::fake(['ollama.test/*' => Http::response('error', 500)]);
+
+    $this->get(route('properties.index', ['q' => 'casa en alquiler con patio']))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('interpretation.source', 'rules')
+            ->where('filters.property_type', 'house')
+            ->where('filters.features', ['patio']));
+});
+
+it('HU-008.CA3 prioriza lo interpretado y usa las preferencias para ordenar', function () {
+    $tenant = tenantWithPreferences(['needs_garage' => true]);
+    $withoutGarage = searchListing(['operation_type' => 'rent', 'created_at' => now()]);
+    $withGarage = searchListing(['operation_type' => 'rent', 'created_at' => now()->subWeek()], ['has_garage' => true]);
+    searchListing(['operation_type' => 'sale'], ['has_garage' => true]);
+
+    expect(searchIds(['q' => 'casa en alquiler'], $tenant))->toBe([$withGarage->listing_id, $withoutGarage->listing_id]);
+});
+
+it('HU-008.CA4 una frase que no se puede interpretar muestra ejemplos de uso', function () {
+    searchListing();
+
+    $this->get(route('properties.index', ['q' => 'hola qué tal']))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('interpretation.understood', false)
+            ->has('interpretation.examples', 4)
+            ->where('filters.q', 'hola qué tal'));
+});
+
+// ── HU-009 Detalle ───────────────────────────────────────────────────────────
+
+it('HU-009.CA1 el detalle muestra fotos, datos, precio, ubicación, requisitos, condiciones y disponibilidad', function () {
+    $listing = searchListing(['available_from' => '2027-01-15'], ['title' => 'Casa céntrica', 'description' => 'Linda casa']);
+
+    $this->get(route('properties.show', $listing->listing_id))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('PropertyDetail')
+            ->where('property.title', 'Casa céntrica')
+            ->where('property.description', 'Linda casa')
+            ->where('property.neighborhood_name', 'Centro')
+            ->where('property.availability_status', 'available')
+            ->has('property.images')
+            ->has('property.requirements_list')
+            ->has('property.conditions')
+            ->where('isAvailable', true));
+});
+
+it('HU-009.CA2 con enlace de mapa cargado el detalle lo ofrece', function () {
+    $listing = searchListing([], ['map_url' => 'https://maps.google.com/?q=-27.57,-60.71']);
+
+    $this->get(route('properties.show', $listing->listing_id))
+        ->assertInertia(fn (Assert $page) => $page->where('property.map_url', 'https://maps.google.com/?q=-27.57,-60.71'));
+});
+
+it('HU-009.CA3 una publicación reservada o no disponible muestra el aviso correspondiente', function () {
+    $reserved = searchListing(['availability_status' => 'reserved']);
+    $unavailable = searchListing(['availability_status' => 'unavailable']);
+
+    $this->get(route('properties.show', $reserved->listing_id))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('isAvailable', false)->where('availabilityLabel', 'Reservada'));
+
+    $this->get(route('properties.show', $unavailable->listing_id))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('isAvailable', false)->where('availabilityLabel', 'No disponible'));
+});
+
+it('una publicación en revisión sigue sin ser pública', function () {
+    $listing = searchListing(['moderation_status' => Listing::STATUS_IN_REVIEW, 'published_at' => null]);
+
+    $this->get(route('properties.show', $listing->listing_id))->assertNotFound();
+});

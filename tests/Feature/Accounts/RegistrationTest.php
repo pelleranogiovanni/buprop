@@ -134,5 +134,5 @@ it('lleva al interesado con preferencias al listado después de validar', functi
     ]);
 
     $this->actingAs($user)->get($url)
-        ->assertRedirect(route('properties.index', absolute: false).'?verified=1');
+        ->assertRedirect(route('dashboard', absolute: false).'?verified=1');
 });

@@ -37,6 +37,7 @@ interface PropertyContactPanelProps {
   authUser?: AuthUser | null
   allowMessages?: boolean
   canRequestVisit?: boolean
+  isAvailable?: boolean
 }
 
 const availabilityLabels: Record<string, string> = {
@@ -68,7 +69,7 @@ function getInitials(name: string) {
     .join("")
 }
 
-export function PropertyContactPanel({ property, authUser = null, allowMessages = true, canRequestVisit = false }: PropertyContactPanelProps) {
+export function PropertyContactPanel({ property, authUser = null, allowMessages = true, canRequestVisit = false, isAvailable = true }: PropertyContactPanelProps) {
   const { addToCompare, removeFromCompare, isInCompare } = useCompare()
   const [contactOpen, setContactOpen] = useState(false)
   const [visitOpen, setVisitOpen] = useState(false)
@@ -160,7 +161,7 @@ export function PropertyContactPanel({ property, authUser = null, allowMessages 
         <button
           type="button"
           onClick={handleContact}
-          disabled={!allowMessages}
+          disabled={!allowMessages || !isAvailable}
           className="flex w-full items-center justify-center gap-2 rounded-[8px] bg-primary py-[13px] text-[15px] font-semibold text-white transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
         >
           <MessageCircle className="h-4 w-4" />
@@ -170,7 +171,8 @@ export function PropertyContactPanel({ property, authUser = null, allowMessages 
         <button
           type="button"
           onClick={handleVisit}
-          className="flex w-full items-center justify-center gap-2 rounded-[8px] border-[1.5px] border-primary bg-card py-[11px] text-[15px] font-semibold text-primary transition-colors hover:bg-primary-light"
+          disabled={!isAvailable}
+          className="flex w-full items-center justify-center gap-2 rounded-[8px] border-[1.5px] border-primary bg-card py-[11px] text-[15px] font-semibold text-primary transition-colors hover:bg-primary-light disabled:cursor-not-allowed disabled:opacity-50"
         >
           <CalendarCheck className="h-4 w-4" />
           Solicitar visita
@@ -196,7 +198,9 @@ export function PropertyContactPanel({ property, authUser = null, allowMessages 
       </div>
 
       <p className="text-[11px] leading-[17px] text-[#94A3B8]">
-        La consulta se enviará al propietario o inmobiliaria responsable de la publicación.
+        {isAvailable
+          ? "La consulta se enviará al propietario o inmobiliaria responsable de la publicación."
+          : `Esta propiedad está ${availabilityLabel.toLowerCase()}: no admite consultas ni visitas por ahora.`}
       </p>
 
       {/* Modales */}
