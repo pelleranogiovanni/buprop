@@ -1,3 +1,18 @@
+# BuProp
+
+Plataforma web para publicar, buscar, comparar y gestionar propiedades en alquiler o venta.
+
+**Stack:** Laravel 12 + Inertia v2 + React 19 + TypeScript + Tailwind CSS v4 + shadcn/ui (Radix, CVA) + PostgreSQL + spatie/laravel-permission.
+
+## Notas adicionales
+
+- El prototipo visual es `BuProp-prototipo.pen` (raíz). Es un archivo cifrado: solo se accede con las herramientas MCP de Pencil (la app Pencil debe tener el archivo abierto), nunca con Read/Grep.
+- Tailwind v4: no hay `tailwind.config.js`; los tokens de diseño viven en `resources/css/app.css`.
+- `CompareContext` (`resources/js/styles/CompareContext.tsx`) ya existe: reutilizarlo, no reemplazarlo.
+- No instalar dependencias nuevas sin avisar antes.
+
+---
+
 # Development Rules — BruProp
 *(Laravel + Inertia + React + Tailwind + shadcn/ui)*
 
