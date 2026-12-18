@@ -553,3 +553,20 @@ it('HU-008.CA2 descarta los criterios que Ollama agrega y la frase no menciona',
             ->missing('filters.bathrooms')
             ->missing('filters.features'));
 });
+
+it('HU-008.CA2 lo que detectan las reglas corrige lo que interpreta mal la IA', function () {
+    config(['services.ollama.key' => null, 'services.ollama.url' => 'http://localhost:11434/api/generate']);
+    Http::fake(['localhost:11434/*' => Http::response(['response' => json_encode([
+        'operation_type' => 'rent',
+        'property_type'  => 'house',
+        'max_price'      => 200000,
+    ])])]);
+
+    $this->get(route('properties.index', ['q' => 'depto 2 dormitorios x 200 mil mensual maximo']))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('interpretation.source', 'ai')
+            ->where('filters.operation_type', 'rent')
+            ->where('filters.property_type', 'apartment')
+            ->where('filters.bedrooms', 2)
+            ->where('filters.max_price', 200000));
+});

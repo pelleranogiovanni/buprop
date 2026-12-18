@@ -49,10 +49,12 @@ class NaturalLanguageSearchService
      */
     private function interpretUncached(string $query): array
     {
+        $ruled = SearchFilters::normalize($this->rules->parse($query));
+
         $ai = $this->askModel($query);
         if ($ai !== null) {
             $proposed = SearchFilters::normalize($ai);
-            $criteria = $this->keepSupported($proposed, $query);
+            $criteria = $this->withRules($this->keepSupported($proposed, $query), $ruled);
             if ($criteria !== []) {
                 $dropped = array_diff_key($proposed, $criteria);
                 Log::info('Natural language search interpreted with Ollama', ['query' => $query, 'criteria' => $criteria]
@@ -62,7 +64,7 @@ class NaturalLanguageSearchService
             }
         }
 
-        $criteria = SearchFilters::normalize($this->rules->parse($query));
+        $criteria = $ruled;
         Log::info('Natural language search interpreted with rules', ['query' => $query, 'criteria' => $criteria]);
 
         return ['criteria' => $criteria, 'source' => 'rules', 'understood' => $criteria !== []];
@@ -124,6 +126,24 @@ class NaturalLanguageSearchService
 
             return null;
         }
+    }
+
+    /**
+     * Lo que las reglas detectan con seguridad ("depto" = departamento,
+     * "2 dormitorios", "hasta 200 mil") tiene prioridad sobre la IA; la IA
+     * suma lo que las reglas no reconocen. Las comodidades se unen.
+     *
+     * @param  array<string, mixed>  $ai
+     * @param  array<string, mixed>  $ruled
+     * @return array<string, mixed>
+     */
+    private function withRules(array $ai, array $ruled): array
+    {
+        $features = array_values(array_unique(array_merge($ai['features'] ?? [], $ruled['features'] ?? [])));
+        $criteria = array_merge($ai, $ruled);
+        unset($criteria['features']);
+
+        return $features === [] ? $criteria : $criteria + ['features' => $features];
     }
 
     /**
