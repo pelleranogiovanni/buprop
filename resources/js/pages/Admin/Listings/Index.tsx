@@ -4,7 +4,7 @@ import { Building2, CircleCheck, CircleHelp, ClipboardCheck, Clock, Eye, ListChe
 import { AuthenticatedHeader } from '@/components/AuthenticatedHeader'
 import { PublicFooter } from '@/components/PublicFooter'
 import { ModerationStatusBadge } from '@/components/listings/ModerationStatusBadge'
-import { ADMIN_CONTAINER, AdminBreadcrumb, AdminTitle } from '@/components/admin/AdminPageHeader'
+import { ADMIN_CONTAINER, AdminBreadcrumb, AdminNav, AdminTitle } from '@/components/admin/AdminPageHeader'
 import { formatDate, formatPrice, operationLabels } from '@/lib/listing'
 import type { SharedData } from '@/types'
 
@@ -87,6 +87,7 @@ export default function AdminListingsIndex({ stats, listings, filters }: Props) 
                         title="Revisión de publicaciones"
                         description="Revisá las publicaciones enviadas por propietarios e inmobiliarias antes de que estén visibles públicamente."
                     />
+                    <AdminNav current="listings" />
 
                     <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
                         {statCards.map(({ label, value, icon: Icon, tone }) => (
