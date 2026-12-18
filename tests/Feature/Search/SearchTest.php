@@ -501,3 +501,10 @@ it('una publicación en revisión sigue sin ser pública', function () {
 
     $this->get(route('properties.show', $listing->listing_id))->assertNotFound();
 });
+
+it('HU-008.CA2 el timeout de Ollama queda por debajo del límite de ejecución de PHP', function () {
+    expect(\App\Support\Ollama::safeTimeout(60, 30, 2.0))->toBe(23)
+        ->and(\App\Support\Ollama::safeTimeout(10, 30, 2.0))->toBe(10)
+        ->and(\App\Support\Ollama::safeTimeout(60, 0, 2.0))->toBe(60)
+        ->and(\App\Support\Ollama::safeTimeout(60, 30, 29.0))->toBe(1);
+});

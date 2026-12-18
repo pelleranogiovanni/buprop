@@ -11,6 +11,9 @@ use Illuminate\Support\Facades\Http;
  */
 class Ollama
 {
+    /** Segundos que se reservan para terminar el request después de la IA. */
+    private const SAFETY_MARGIN = 5;
+
     /**
      * Hay IA configurada si hay API key, o si la URL apunta a un Ollama propio.
      *
@@ -32,9 +35,31 @@ class Ollama
      */
     public static function request(array $config, ?int $timeout = null): PendingRequest
     {
-        $request = Http::timeout($timeout ?? (int) ($config['timeout'] ?? 25))->acceptJson();
+        $seconds = self::safeTimeout($timeout ?? (int) ($config['timeout'] ?? 25));
+        $request = Http::connectTimeout(min(5, $seconds))->timeout($seconds)->acceptJson();
 
         return empty($config['key']) ? $request : $request->withToken($config['key']);
+    }
+
+    /**
+     * El timeout de la llamada nunca puede superar lo que le queda al request
+     * según max_execution_time de PHP (30 s por defecto en php artisan serve):
+     * si lo supera, PHP corta con un error fatal y no se puede caer a reglas.
+     * Se deja un margen para terminar de armar la respuesta.
+     */
+    public static function safeTimeout(int $configured, ?int $phpLimit = null, ?float $elapsed = null): int
+    {
+        $configured = max(1, $configured);
+        $phpLimit ??= (int) ini_get('max_execution_time');
+
+        if ($phpLimit <= 0) {
+            return $configured;
+        }
+
+        $elapsed ??= defined('LARAVEL_START') ? microtime(true) - LARAVEL_START : 0.0;
+        $remaining = (int) floor($phpLimit - $elapsed - self::SAFETY_MARGIN);
+
+        return max(1, min($configured, $remaining));
     }
 
     public static function isCloud(string $url): bool
