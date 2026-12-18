@@ -2,7 +2,6 @@
 
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
-use Inertia\Inertia;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\PropertyController;
 
@@ -19,7 +18,7 @@ Route::get('/comparador', [\App\Http\Controllers\ComparisonController::class, 'i
 
 // Comparison AI analysis (interesados con preferencias)
 Route::post('/comparisons/analysis', [\App\Http\Controllers\ComparisonController::class, 'analyze'])
-    ->middleware('auth')
+    ->middleware(['auth', 'verified'])
     ->name('comparisons.analyze');
 
 // Auth routes
@@ -30,8 +29,8 @@ Route::post('/logout', function () {
     return redirect()->route('home');
 })->name('logout');
 
-// Protected routes
-Route::middleware('auth')->group(function () {
+// Protected routes: requieren cuenta con email validado (HU-001 CA6)
+Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/dashboard', [\App\Http\Controllers\DashboardController::class, 'index'])->name('dashboard');
     Route::middleware('role:owner|agency')->group(function () {
         Route::get('/publicar', [\App\Http\Controllers\PublishController::class, 'create'])->name('publish.create');
@@ -47,9 +46,7 @@ Route::middleware('auth')->group(function () {
 });
 
 // Onboarding routes
-Route::get('/registrarse', fn () => Inertia::render('Onboarding/Register'))->name('onboarding.register');
-
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/preferencias', [\App\Http\Controllers\Onboarding\PreferencesController::class, 'show'])->name('onboarding.preferences');
     Route::post('/preferencias', [\App\Http\Controllers\Onboarding\PreferencesController::class, 'store'])->name('onboarding.preferences.store');
 });

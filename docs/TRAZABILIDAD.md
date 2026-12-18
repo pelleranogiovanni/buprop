@@ -2,12 +2,12 @@
 
 > Archivo generado por `php artisan trace:report` a partir de `docs/trazabilidad.yml`. No editar a mano.
 
-Criterios: 20 hechos, 18 parciales, 20 faltan, 0 difieren del diseño.
+Criterios: 25 hechos, 16 parciales, 17 faltan, 0 difieren del diseño.
 
 | HU | Historia | Módulo | Prioridad | Hechos | Parciales | Faltan | Difieren | Verificados por test |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| HU-001 | Registro de usuario y validación de perfil | Cuentas y acceso | Alta | 2/6 | 2 | 2 | 0 | 0/6 |
-| HU-002 | Inicio de sesión de usuario | Cuentas y acceso | Alta | 2/3 | 0 | 1 | 0 | 0/3 |
+| HU-001 | Registro de usuario y validación de perfil | Cuentas y acceso | Alta | 6/6 | 0 | 0 | 0 | 6/6 |
+| HU-002 | Inicio de sesión de usuario | Cuentas y acceso | Alta | 3/3 | 0 | 0 | 0 | 3/3 |
 | HU-003 | Gestión de usuarios y roles (administrador) | Usuarios y roles | Alta | 0/4 | 0 | 4 | 0 | 0/4 |
 | HU-004 | Publicación de propiedad con fotos, datos, requisitos y disponibilidad | Publicaciones | Alta | 2/9 | 5 | 2 | 0 | 3/9 |
 | HU-005 | Validación de publicaciones (administrador) | Moderación | Alta | 0/4 | 2 | 2 | 0 | 0/4 |
@@ -21,10 +21,6 @@ Criterios: 20 hechos, 18 parciales, 20 faltan, 0 difieren del diseño.
 
 ## Inconsistencias
 
-- HU-001.CA1 está marcado como done pero no tiene un test que pase.
-- HU-001.CA5 está marcado como done pero no tiene un test que pase.
-- HU-002.CA1 está marcado como done pero no tiene un test que pase.
-- HU-002.CA2 está marcado como done pero no tiene un test que pase.
 - HU-006.CA2 está marcado como done pero no tiene un test que pase.
 - HU-006.CA3 está marcado como done pero no tiene un test que pase.
 - HU-006.CA6 está marcado como done pero no tiene un test que pase.
@@ -45,16 +41,16 @@ Criterios: 20 hechos, 18 parciales, 20 faltan, 0 difieren del diseño.
 ### HU-001 Registro de usuario y validación de perfil
 
 Pencil: `ZDOCa`  
-Código: `app/Http/Controllers/Auth/RegisterController.php`, `resources/js/pages/Onboarding/Register.tsx`
+Código: `app/Http/Controllers/Auth/RegisterController.php`, `app/Http/Requests/RegisterUserRequest.php`, `app/Services/UserRegistrationService.php`, `app/Http/Responses/VerifyEmailResponse.php`, `resources/js/pages/auth/register.tsx`, `resources/js/pages/auth/verify-email.tsx`
 
 | Criterio | Descripción | Estado | Tests |
 | --- | --- | --- | --- |
-| HU-001.CA1 | Email ya registrado muestra error | Hecho | — |
-| HU-001.CA2 | Contraseña inválida (mín. 8, mayúscula, minúscula, número, especial) avisa la restricción | Parcial | — |
-| HU-001.CA3 | Al elegir rol pide los datos mínimos de ese tipo de usuario | Parcial | — |
-| HU-001.CA4 | Inmobiliaria: nombre comercial, CUIT, matrícula, habilitación o documentación | Falta | — |
-| HU-001.CA5 | Formulario incompleto indica campos obligatorios | Hecho | — |
-| HU-001.CA6 | Registro exitoso envía correo de validación para activar la cuenta | Falta | — |
+| HU-001.CA1 | Email ya registrado muestra error | Hecho | 1 ok |
+| HU-001.CA2 | Contraseña inválida (mín. 8, mayúscula, minúscula, número, especial) avisa la restricción | Hecho | 4 ok |
+| HU-001.CA3 | Al elegir rol pide los datos mínimos de ese tipo de usuario | Hecho | 2 ok |
+| HU-001.CA4 | Inmobiliaria: nombre comercial, CUIT, matrícula, habilitación o documentación | Hecho | 2 ok |
+| HU-001.CA5 | Formulario incompleto indica campos obligatorios | Hecho | 1 ok |
+| HU-001.CA6 | Registro exitoso envía correo de validación para activar la cuenta | Hecho | 2 ok |
 
 ### HU-002 Inicio de sesión de usuario
 
@@ -63,9 +59,9 @@ Código: `app/Providers/FortifyServiceProvider.php`, `app/Http/Responses/LoginRe
 
 | Criterio | Descripción | Estado | Tests |
 | --- | --- | --- | --- |
-| HU-002.CA1 | Credenciales incorrectas muestran error | Hecho | — |
-| HU-002.CA2 | Usuario validado accede a la home | Hecho | — |
-| HU-002.CA3 | Usuario inactivo ve mensaje de bloqueo y pasos para reactivar | Falta | — |
+| HU-002.CA1 | Credenciales incorrectas muestran error | Hecho | 1 ok |
+| HU-002.CA2 | Usuario validado accede a la home | Hecho | 2 ok |
+| HU-002.CA3 | Usuario inactivo ve mensaje de bloqueo y pasos para reactivar | Hecho | 3 ok |
 
 ### HU-003 Gestión de usuarios y roles (administrador)
 
