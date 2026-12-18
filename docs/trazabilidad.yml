@@ -1,0 +1,173 @@
+# Matriz de trazabilidad de BuProp: requerimientos del TFG × código × prototipo (.pen) × tests.
+#
+# - Cada criterio de aceptación tiene un id `HU-XXX.CAn`. Los tests Pest que lo verifican llevan
+#   ese id al inicio del nombre: it('HU-004.CA1 guarda la publicación en revisión', ...).
+# - `status` es el estado declarado: done | partial | missing | differs.
+# - `php artisan trace:report` cruza este archivo con el resultado de los tests y genera docs/TRAZABILIDAD.md.
+# - `pencil` lista los ids de frame de BuProp-prototipo.pen.
+#
+# Fuente: TFG, Tabla 7 (product backlog) y Tablas 8 a 19 (historias de usuario).
+
+modules:
+  accounts: Cuentas y acceso
+  admin_users: Usuarios y roles
+  publications: Publicaciones
+  moderation: Moderación
+  search: Búsqueda
+  comparison: Comparación
+  contact: Contacto y visitas
+
+stories:
+  HU-001:
+    title: Registro de usuario y validación de perfil
+    module: accounts
+    priority: Alta
+    pencil: [ZDOCa]
+    code: [app/Http/Controllers/Auth/RegisterController.php, resources/js/pages/Onboarding/Register.tsx]
+    criteria:
+      HU-001.CA1: { status: done, text: "Email ya registrado muestra error" }
+      HU-001.CA2: { status: partial, text: "Contraseña inválida (mín. 8, mayúscula, minúscula, número, especial) avisa la restricción" }
+      HU-001.CA3: { status: partial, text: "Al elegir rol pide los datos mínimos de ese tipo de usuario" }
+      HU-001.CA4: { status: missing, text: "Inmobiliaria: nombre comercial, CUIT, matrícula, habilitación o documentación" }
+      HU-001.CA5: { status: done, text: "Formulario incompleto indica campos obligatorios" }
+      HU-001.CA6: { status: missing, text: "Registro exitoso envía correo de validación para activar la cuenta" }
+
+  HU-002:
+    title: Inicio de sesión de usuario
+    module: accounts
+    priority: Alta
+    pencil: [N9vAE, q8eAqf]
+    code: [app/Providers/FortifyServiceProvider.php, app/Http/Responses/LoginResponse.php, resources/js/pages/auth/login.tsx]
+    criteria:
+      HU-002.CA1: { status: done, text: "Credenciales incorrectas muestran error" }
+      HU-002.CA2: { status: done, text: "Usuario validado accede a la home" }
+      HU-002.CA3: { status: missing, text: "Usuario inactivo ve mensaje de bloqueo y pasos para reactivar" }
+
+  HU-003:
+    title: Gestión de usuarios y roles (administrador)
+    module: admin_users
+    priority: Alta
+    pencil: [XAqpW, Jc0oe]
+    code: []
+    criteria:
+      HU-003.CA1: { status: missing, text: "El admin asigna o cambia el rol de un usuario" }
+      HU-003.CA2: { status: missing, text: "Desactivar deja la cuenta inactiva y sin login" }
+      HU-003.CA3: { status: missing, text: "Reactivar devuelve el acceso" }
+      HU-003.CA4: { status: missing, text: "Cambio de rol o estado queda auditado (admin, fecha y hora, cambio)" }
+
+  HU-004:
+    title: Publicación de propiedad con fotos, datos, requisitos y disponibilidad
+    module: publications
+    priority: Alta
+    pencil: [ZUW1v, x97iP, rO21C, FdKF1, WKXuv]
+    code: [app/Http/Controllers/PublishController.php, app/Http/Requests/StoreListingRequest.php, app/Services/ListingPublicationService.php, resources/js/pages/Publish/Create.tsx]
+    criteria:
+      HU-004.CA1: { status: partial, text: "Con todos los campos requeridos la publicación queda en revisión" }
+      HU-004.CA2: { status: done, text: "Campo obligatorio omitido muestra los faltantes" }
+      HU-004.CA3: { status: done, text: "Foto con formato o tamaño inválido se rechaza con mensaje" }
+      HU-004.CA4: { status: partial, text: "Requisitos: documentación, garantías, recibos, depósito, adelanto u otros" }
+      HU-004.CA5: { status: missing, text: "Condiciones: mascotas, niños o grupo familiar, forma de pago, servicios, uso permitido" }
+      HU-004.CA6: { status: missing, text: "Disponibilidad: disponible, reservada o no disponible y fecha opcional" }
+      HU-004.CA7: { status: partial, text: "Ubicación: dirección, barrio o zona y enlace de mapa opcional" }
+      HU-004.CA8: { status: partial, text: "El publicador ve el estado y el motivo de rechazo en su panel" }
+      HU-004.CA9: { status: partial, text: "Al aprobar pasa a publicada y es visible en el listado" }
+
+  HU-005:
+    title: Validación de publicaciones (administrador)
+    module: moderation
+    priority: Alta
+    pencil: [OxjqA, I2XC5, Odlcr, C9CV1, Gc9Ae]
+    code: [app/Http/Controllers/DashboardController.php]
+    criteria:
+      HU-005.CA1: { status: partial, text: "Panel de revisión con título, operación, usuario, fecha y estado" }
+      HU-005.CA2: { status: partial, text: "Aprobar publica, hace visible y notifica al publicador" }
+      HU-005.CA3: { status: missing, text: "Rechazar exige motivo, cambia a rechazada y notifica con el motivo" }
+      HU-005.CA4: { status: missing, text: "Filtros por usuario, operación o fecha" }
+
+  HU-006:
+    title: Carga y gestión de preferencias de búsqueda
+    module: search
+    priority: Media
+    pencil: [wNnul, gn5G3, oZiWG]
+    code: [app/Http/Controllers/Onboarding/PreferencesController.php, resources/js/pages/Onboarding/Preferences.tsx]
+    criteria:
+      HU-006.CA1: { status: partial, text: "Registra operación, tipo, zona, precio, ambientes, dormitorios, baños, m², mascotas, grupo familiar, patio, garaje, comodidades y fecha" }
+      HU-006.CA2: { status: done, text: "Sin preferencias, búsqueda y comparador funcionan normalmente" }
+      HU-006.CA3: { status: done, text: "Con preferencias parciales sólo se consideran los datos informados" }
+      HU-006.CA4: { status: missing, text: "La pantalla principal muestra propiedades recomendadas" }
+      HU-006.CA5: { status: missing, text: "En búsquedas manuales las preferencias ordenan o destacan resultados" }
+      HU-006.CA6: { status: done, text: "Modificar preferencias actualiza el perfil de búsqueda" }
+      HU-006.CA7: { status: done, text: "La comparación muestra evaluación según preferencias" }
+
+  HU-007:
+    title: Búsqueda de propiedades por filtros
+    module: search
+    priority: Alta
+    pencil: [zHSqM, gyak6]
+    code: [app/Http/Controllers/PropertyController.php, app/Services/ListingService.php, app/Models/Listing.php]
+    criteria:
+      HU-007.CA1: { status: done, text: "Filtra por tipo de operación" }
+      HU-007.CA2: { status: done, text: "Filtra por ubicación, barrio o zona" }
+      HU-007.CA3: { status: done, text: "Filtra por rango de precio" }
+      HU-007.CA4: { status: partial, text: "Filtra por ambientes, dormitorios o baños" }
+      HU-007.CA5: { status: partial, text: "Filtros avanzados: mascotas, grupo familiar, m², patio, garaje, comodidades, fecha disponible" }
+      HU-007.CA6: { status: missing, text: "Prioriza filtros manuales y usa preferencias para ordenar o destacar" }
+      HU-007.CA7: { status: done, text: "Sólo muestra publicaciones visibles y disponibles" }
+      HU-007.CA8: { status: done, text: "Sin coincidencias muestra mensaje de sin resultados" }
+
+  HU-008:
+    title: Búsqueda de propiedades en lenguaje natural
+    module: search
+    priority: Media
+    pencil: [zHSqM, gyak6]
+    code: [resources/js/pages/Home.tsx, resources/js/pages/Properties/Index.tsx]
+    criteria:
+      HU-008.CA1: { status: missing, text: "Interpreta frases y muestra resultados acordes" }
+      HU-008.CA2: { status: missing, text: "Considera ubicación, precio, tipo, ambientes, mascotas, garaje o patio" }
+      HU-008.CA3: { status: missing, text: "Prioriza lo interpretado y complementa con preferencias" }
+      HU-008.CA4: { status: missing, text: "Frase ambigua muestra mensaje con ejemplos de uso" }
+
+  HU-009:
+    title: Visualización del detalle de la propiedad
+    module: search
+    priority: Alta
+    pencil: [HAewn]
+    code: [app/Http/Controllers/PropertyController.php, resources/js/pages/PropertyDetail.tsx]
+    criteria:
+      HU-009.CA1: { status: done, text: "Muestra fotos, datos, descripción, precio, ubicación, requisitos, condiciones y disponibilidad" }
+      HU-009.CA2: { status: partial, text: "Con enlace de mapa cargado se accede a la ubicación" }
+      HU-009.CA3: { status: missing, text: "Publicación no disponible muestra el aviso correspondiente" }
+
+  HU-010:
+    title: Comparación de propiedades seleccionadas
+    module: comparison
+    priority: Media
+    pencil: [JMYob, eEvfw]
+    code: [app/Http/Controllers/ComparisonController.php, app/Services/PropertyComparisonService.php, app/Services/ComparisonAiService.php]
+    criteria:
+      HU-010.CA1: { status: done, text: "Hasta 3 propiedades en una misma vista" }
+      HU-010.CA2: { status: done, text: "Precio, ubicación, dimensiones, ambientes, dormitorios, baños, requisitos, condiciones y disponibilidad" }
+      HU-010.CA3: { status: done, text: "Con preferencias muestra evaluación de compatibilidad" }
+      HU-010.CA4: { status: done, text: "Más de 3 muestra mensaje de límite" }
+
+  HU-011:
+    title: Contacto con propietario o inmobiliaria desde la plataforma
+    module: contact
+    priority: Alta
+    pencil: [LDmgQ, XBZTu, M6Jzc, xk1uR, Yswy8]
+    code: [app/Http/Controllers/ContactRequestController.php, app/Services/ContactRequestService.php]
+    criteria:
+      HU-011.CA1: { status: partial, text: "Envía la consulta y se notifica por correo" }
+      HU-011.CA2: { status: partial, text: "Guarda historial asociado a propiedad, interesado y publicador" }
+      HU-011.CA3: { status: partial, text: "Propiedad no disponible informa el estado" }
+
+  HU-012:
+    title: Solicitud de visita a la propiedad
+    module: contact
+    priority: Media
+    pencil: [ssnYj, NDDzF, xoIUC, lrNzS, EaZXZ]
+    code: [app/Http/Controllers/VisitRequestController.php, app/Services/VisitRequestService.php]
+    criteria:
+      HU-012.CA1: { status: partial, text: "Envía la solicitud al propietario o inmobiliaria" }
+      HU-012.CA2: { status: partial, text: "Registra fecha o franja preferida y la envía" }
+      HU-012.CA3: { status: missing, text: "No permite duplicar una visita pendiente para la misma propiedad e interesado" }
