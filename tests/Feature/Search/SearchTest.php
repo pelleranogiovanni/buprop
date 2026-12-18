@@ -508,3 +508,20 @@ it('HU-008.CA2 el timeout de Ollama queda por debajo del límite de ejecución d
         ->and(\App\Support\Ollama::safeTimeout(60, 0, 2.0))->toBe(60)
         ->and(\App\Support\Ollama::safeTimeout(60, 30, 29.0))->toBe(1);
 });
+
+it('HU-010.CA3 los textos de la IA nombran las propiedades por su título, nunca por su id', function () {
+    $id = '6121251d-de99-4897-92ed-a1aa4a08e557';
+    $fit = [['listing_id' => $id, 'title' => 'Casa con patio', 'match_count' => 3, 'cells' => []]];
+
+    $analysis = app(\App\Services\PropertyComparisonService::class)->normalizeAiAnalysis([
+        'summary' => "La propiedad {$id} es la mejor.",
+        'highlights' => [['listing_id' => $id, 'text' => "ID: {$id} tiene patio."]],
+        'recommended_property_id' => $id,
+        'recommendation' => "La propiedad con el ID {$id} es la más recomendada.",
+    ], $fit);
+
+    expect($analysis['recommendation'])->toBe('La propiedad "Casa con patio" es la más recomendada.')
+        ->and($analysis['summary'])->toBe('La propiedad "Casa con patio" es la mejor.')
+        ->and($analysis['highlights'][0]['text'])->toBe('"Casa con patio" tiene patio.')
+        ->and($analysis['recommended_listing_id'])->toBe($id);
+});

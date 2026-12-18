@@ -136,7 +136,8 @@ class ComparisonAiService
         - La recomendación debe ser orientativa, nunca una decisión definitiva.
         - No menciones porcentajes exactos de compatibilidad.
         - Priorizá la coincidencia con preferencias: presupuesto, tipo de propiedad, ubicación, dormitorios y comodidades.
-        - Escribí en español, claro y breve.
+        - Escribí en español, claro y breve, hablándole al usuario de vos ("tus preferencias").
+        - En los textos nombrá cada propiedad por su título entre comillas. Nunca escribas su listing_id: el id va sólo en los campos listing_id y recommended_property_id.
         - Respondé EXCLUSIVAMENTE en JSON válido con esta forma:
         {
           "summary": "texto",

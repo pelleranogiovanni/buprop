@@ -143,8 +143,9 @@ class PropertyComparisonService
         $validIds = collect($fit)->pluck('listing_id')->all();
         $byId = collect($fit)->keyBy('listing_id');
 
-        $summary = trim((string) ($ai['summary'] ?? ''));
-        $recommendation = trim((string) ($ai['recommendation'] ?? ''));
+        $titles = collect($fit)->pluck('title', 'listing_id')->all();
+        $summary = $this->withTitles(trim((string) ($ai['summary'] ?? '')), $titles);
+        $recommendation = $this->withTitles(trim((string) ($ai['recommendation'] ?? '')), $titles);
         $recommendedId = (string) ($ai['recommended_property_id'] ?? $ai['recommended_listing_id'] ?? '');
 
         if ($summary === '' || $recommendation === '' || ! in_array($recommendedId, $validIds, true)) {
@@ -154,7 +155,7 @@ class PropertyComparisonService
         $highlights = collect($ai['highlights'] ?? [])
             ->map(function ($hl) use ($validIds, $byId) {
                 $id = (string) ($hl['property_id'] ?? $hl['listing_id'] ?? '');
-                $text = trim((string) ($hl['text'] ?? ''));
+                $text = $this->withTitles(trim((string) ($hl['text'] ?? '')), $byId->pluck('title', 'listing_id')->all());
                 if ($text === '' || ! in_array($id, $validIds, true)) {
                     return null;
                 }
@@ -184,7 +185,28 @@ class PropertyComparisonService
         ];
     }
 
-    private function countMatches(array $cells, SearchPreference $preference): int
+    /**
+     * El usuario nunca ve ids: si la IA nombra una propiedad por su id
+     * ("la propiedad con el ID 6121…"), se reemplaza por su título.
+     *
+     * @param  array<string, string>  $titles  listing_id => título
+     */
+    private function withTitles(string $text, array $titles): string
+    {
+        $uuid = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
+
+        return trim((string) preg_replace_callback(
+            '/(?:\\b(?:con\\s+)?(?:el\\s+)?(?:id|listing_id)\\s*[:#]?\\s*)?["\'«]?('.$uuid.')["\'»]?/iu',
+            function (array $m) use ($titles): string {
+                $title = $titles[strtolower($m[1])] ?? null;
+
+                return $title !== null ? "\"{$title}\"" : 'esta propiedad';
+            },
+            $text
+        ));
+    }
+
+        private function countMatches(array $cells, SearchPreference $preference): int
     {
         $count = 0;
         if ($preference->operation_type && $cells['operation_type']) $count++;
