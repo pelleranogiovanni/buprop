@@ -51,9 +51,12 @@ class NaturalLanguageSearchService
     {
         $ai = $this->askModel($query);
         if ($ai !== null) {
-            $criteria = SearchFilters::normalize($ai);
+            $proposed = SearchFilters::normalize($ai);
+            $criteria = $this->keepSupported($proposed, $query);
             if ($criteria !== []) {
-                Log::info('Natural language search interpreted with Ollama', ['query' => $query, 'criteria' => $criteria]);
+                $dropped = array_diff_key($proposed, $criteria);
+                Log::info('Natural language search interpreted with Ollama', ['query' => $query, 'criteria' => $criteria]
+                    + ($dropped !== [] ? ['discarded' => $dropped] : []));
 
                 return ['criteria' => $criteria, 'source' => 'ai', 'understood' => true];
             }
@@ -124,6 +127,71 @@ class NaturalLanguageSearchService
     }
 
     /**
+     * Palabras de la frase que respaldan cada criterio. Un modelo chico puede
+     * completar datos que el usuario no pidió (barrio, baños, "amoblado"):
+     * sólo se conserva lo que tiene respaldo en la frase.
+     */
+    private const EVIDENCE = [
+        'operation_type' => '/alquil|renta|mensual|por mes|venta|vend|compr/',
+        'property_type' => '/casa|depto|dpto|departamento|monoambiente|duplex|local|oficina|comercial/',
+        'rooms' => '/ambiente/',
+        'bedrooms' => '/dormitorio|habitaci|cuarto|pieza|dorm\\b/',
+        'bathrooms' => '/bano/',
+        'min_m2' => '/m2|m²|metro/',
+        'min_price' => '/desde|minimo|mas de|a partir de|mayor a/',
+        'max_price' => '/\\d|mil|millon/',
+        'available_from' => '/disponible|desde el|a partir del|enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre/',
+    ];
+
+    private const FEATURE_EVIDENCE = [
+        'patio' => '/patio|jardin/',
+        'garage' => '/garaj|cochera|auto/',
+        'pets' => '/mascota|perro|gato/',
+        'family' => '/famil|chico|nino|hijo/',
+        'pool' => '/pileta|piscina/',
+        'air_conditioning' => '/aire/',
+        'furnished' => '/amoblad|amueblad|muebles/',
+    ];
+
+    /**
+     * @param  array<string, mixed>  $criteria
+     * @return array<string, mixed>
+     */
+    private function keepSupported(array $criteria, string $query): array
+    {
+        $text = Str::lower(Str::ascii($query));
+
+        foreach (self::EVIDENCE as $key => $pattern) {
+            if (array_key_exists($key, $criteria) && ! preg_match($pattern, $text)) {
+                unset($criteria[$key]);
+            }
+        }
+
+        if (isset($criteria['neighborhood_id'])) {
+            $name = Str::lower(Str::ascii((string) Neighborhood::query()
+                ->whereKey($criteria['neighborhood_id'])
+                ->value('name')));
+            $short = (string) preg_replace('/^(barrio|b\\.)\\s+/', '', $name);
+            if ($short === '' || ! str_contains($text, $short)) {
+                unset($criteria['neighborhood_id']);
+            }
+        }
+
+        if (isset($criteria['features'])) {
+            $criteria['features'] = array_values(array_filter(
+                $criteria['features'],
+                fn (string $feature) => isset(self::FEATURE_EVIDENCE[$feature])
+                    && preg_match(self::FEATURE_EVIDENCE[$feature], $text)
+            ));
+            if ($criteria['features'] === []) {
+                unset($criteria['features']);
+            }
+        }
+
+        return $criteria;
+    }
+
+    /**
      * @param  array<int, string>  $neighborhoods
      */
     private function systemPrompt(array $neighborhoods): string
@@ -133,12 +201,15 @@ class NaturalLanguageSearchService
 
         return <<<PROMPT
 Sos un intérprete de búsquedas inmobiliarias de Villa Ángela (Chaco, Argentina).
-Convertí la frase del usuario en criterios JSON. Incluí sólo lo que la frase dice; no inventes datos.
+Convertí la frase del usuario en criterios JSON.
+Incluí SÓLO los datos que la frase dice explícitamente. Si un dato no aparece, omití el campo:
+no completes barrio, ambientes, baños, superficie ni comodidades por tu cuenta.
 - operation_type: "rent" (alquiler) o "sale" (venta).
 - property_type: "house" (casa), "apartment" (departamento) o "commercial" (local u oficina).
 - neighborhood: uno de estos barrios, escrito igual: {$list}. "El centro" es "Centro".
-- min_price / max_price: números en pesos, sin puntos ("200 mil" = 200000).
-- rooms, bedrooms, bathrooms: cantidades mínimas.
+- max_price: precio máximo en pesos, sin puntos ("200 mil" = 200000). Un precio solo ("de 200 mil", "x 200 mil") es el máximo.
+- min_price: sólo si la frase dice "desde", "mínimo", "más de" o "a partir de".
+- bedrooms: dormitorios/habitaciones; rooms: sólo si dice "ambientes"; bathrooms: sólo si dice "baños".
 - min_m2: superficie mínima en metros cuadrados.
 - features: lista con valores de [{$features}] ("family" = acepta niños o grupo familiar).
 Si la frase no describe una búsqueda de propiedades, devolvé un objeto vacío.

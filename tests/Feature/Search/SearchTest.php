@@ -419,7 +419,7 @@ it('HU-008.CA2 funciona con un Ollama local sin API key', function () {
     config(['services.ollama.key' => null, 'services.ollama.url' => 'http://localhost:11434/api/generate']);
     Http::fake(['localhost:11434/*' => Http::response(['response' => json_encode(['property_type' => 'apartment'])])]);
 
-    $this->get(route('properties.index', ['q' => 'algo para vivir solo']))
+    $this->get(route('properties.index', ['q' => 'un depto para vivir solo']))
         ->assertInertia(fn (Assert $page) => $page
             ->where('interpretation.source', 'ai')
             ->where('filters.property_type', 'apartment'));
@@ -524,4 +524,32 @@ it('HU-010.CA3 los textos de la IA nombran las propiedades por su título, nunca
         ->and($analysis['summary'])->toBe('La propiedad "Casa con patio" es la mejor.')
         ->and($analysis['highlights'][0]['text'])->toBe('"Casa con patio" tiene patio.')
         ->and($analysis['recommended_listing_id'])->toBe($id);
+});
+
+it('HU-008.CA2 descarta los criterios que Ollama agrega y la frase no menciona', function () {
+    config(['services.ollama.key' => null, 'services.ollama.url' => 'http://localhost:11434/api/generate']);
+    Http::fake(['localhost:11434/*' => Http::response(['response' => json_encode([
+        'operation_type' => 'rent',
+        'property_type'  => 'apartment',
+        'neighborhood'   => 'Barrio Norte',
+        'min_price'      => 200000,
+        'max_price'      => 200000,
+        'rooms'          => 2,
+        'bedrooms'       => 2,
+        'bathrooms'      => 1,
+        'features'       => ['furnished'],
+    ])])]);
+
+    $this->get(route('properties.index', ['q' => 'depto 2 dormitorios x 200 mil mensual maximo']))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('interpretation.source', 'ai')
+            ->where('filters.operation_type', 'rent')
+            ->where('filters.property_type', 'apartment')
+            ->where('filters.bedrooms', 2)
+            ->where('filters.max_price', 200000)
+            ->missing('filters.neighborhood_id')
+            ->missing('filters.min_price')
+            ->missing('filters.rooms')
+            ->missing('filters.bathrooms')
+            ->missing('filters.features'));
 });
