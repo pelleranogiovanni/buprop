@@ -13,7 +13,7 @@ use Illuminate\Contracts\Pagination\LengthAwarePaginator;
  */
 class PublisherDashboardService
 {
-    public const STATUSES = ['pending', 'approved', 'rejected'];
+    public const STATUSES = [Listing::STATUS_IN_REVIEW, Listing::STATUS_PUBLISHED, Listing::STATUS_REJECTED];
 
     /**
      * @param  array{search?: ?string, status?: ?string, operation?: ?string}  $filters
@@ -41,7 +41,7 @@ class PublisherDashboardService
     }
 
     /**
-     * @return array{total: int, pending: int, approved: int, rejected: int}
+     * @return array{total: int, in_review: int, published: int, rejected: int}
      */
     public function stats(User $user): array
     {
@@ -52,8 +52,8 @@ class PublisherDashboardService
 
         return [
             'total'    => (int) $counts->sum(),
-            'pending'  => (int) ($counts['pending'] ?? 0),
-            'approved' => (int) ($counts['approved'] ?? 0),
+            'in_review' => (int) ($counts[Listing::STATUS_IN_REVIEW] ?? 0),
+            'published' => (int) ($counts[Listing::STATUS_PUBLISHED] ?? 0),
             'rejected' => (int) ($counts['rejected'] ?? 0),
         ];
     }

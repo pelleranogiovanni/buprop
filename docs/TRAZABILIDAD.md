@@ -2,15 +2,15 @@
 
 > Archivo generado por `php artisan trace:report` a partir de `docs/trazabilidad.yml`. No editar a mano.
 
-Criterios: 31 hechos, 12 parciales, 15 faltan, 0 difieren del diseño.
+Criterios: 36 hechos, 9 parciales, 13 faltan, 0 difieren del diseño.
 
 | HU | Historia | Módulo | Prioridad | Hechos | Parciales | Faltan | Difieren | Verificados por test |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | HU-001 | Registro de usuario y validación de perfil | Cuentas y acceso | Alta | 6/6 | 0 | 0 | 0 | 6/6 |
 | HU-002 | Inicio de sesión de usuario | Cuentas y acceso | Alta | 3/3 | 0 | 0 | 0 | 3/3 |
 | HU-003 | Gestión de usuarios y roles (administrador) | Usuarios y roles | Alta | 0/4 | 0 | 4 | 0 | 0/4 |
-| HU-004 | Publicación de propiedad con fotos, datos, requisitos y disponibilidad | Publicaciones | Alta | 8/9 | 1 | 0 | 0 | 9/9 |
-| HU-005 | Validación de publicaciones (administrador) | Moderación | Alta | 0/4 | 2 | 2 | 0 | 0/4 |
+| HU-004 | Publicación de propiedad con fotos, datos, requisitos y disponibilidad | Publicaciones | Alta | 9/9 | 0 | 0 | 0 | 9/9 |
+| HU-005 | Validación de publicaciones (administrador) | Moderación | Alta | 4/4 | 0 | 0 | 0 | 4/4 |
 | HU-006 | Carga y gestión de preferencias de búsqueda | Búsqueda | Media | 4/7 | 1 | 2 | 0 | 0/7 |
 | HU-007 | Búsqueda de propiedades por filtros | Búsqueda | Alta | 5/8 | 2 | 1 | 0 | 0/8 |
 | HU-008 | Búsqueda de propiedades en lenguaje natural | Búsqueda | Media | 0/4 | 0 | 4 | 0 | 0/4 |
@@ -90,19 +90,19 @@ Código: `app/Http/Controllers/PublishController.php`, `app/Http/Requests/StoreL
 | HU-004.CA6 | Disponibilidad: disponible, reservada o no disponible y fecha opcional | Hecho | 1 ok |
 | HU-004.CA7 | Ubicación: dirección, barrio o zona y enlace de mapa opcional | Hecho | 1 ok |
 | HU-004.CA8 | El publicador ve el estado y el motivo de rechazo en su panel | Hecho | 3 ok |
-| HU-004.CA9 | Al aprobar pasa a publicada y es visible en el listado | Parcial | 1 ok |
+| HU-004.CA9 | Al aprobar pasa a publicada y es visible en el listado | Hecho | 2 ok |
 
 ### HU-005 Validación de publicaciones (administrador)
 
 Pencil: `OxjqA`, `I2XC5`, `Odlcr`, `C9CV1`, `Gc9Ae`  
-Código: `app/Http/Controllers/DashboardController.php`
+Código: `app/Http/Controllers/Admin/ListingModerationController.php`, `app/Services/Moderation/ListingModerationService.php`, `app/Services/Moderation/ModerationPanelService.php`, `app/Http/Requests/Admin/RejectListingRequest.php`, `app/Notifications/ListingApproved.php`, `app/Notifications/ListingRejected.php`, `resources/js/pages/Admin/Listings/Index.tsx`, `resources/js/pages/Admin/Listings/Show.tsx`
 
 | Criterio | Descripción | Estado | Tests |
 | --- | --- | --- | --- |
-| HU-005.CA1 | Panel de revisión con título, operación, usuario, fecha y estado | Parcial | — |
-| HU-005.CA2 | Aprobar publica, hace visible y notifica al publicador | Parcial | — |
-| HU-005.CA3 | Rechazar exige motivo, cambia a rechazada y notifica con el motivo | Falta | — |
-| HU-005.CA4 | Filtros por usuario, operación o fecha | Falta | — |
+| HU-005.CA1 | Panel de revisión con título, operación, usuario, fecha y estado | Hecho | 2 ok |
+| HU-005.CA2 | Aprobar publica, hace visible y notifica al publicador | Hecho | 1 ok |
+| HU-005.CA3 | Rechazar exige motivo, cambia a rechazada y notifica con el motivo | Hecho | 1 ok |
+| HU-005.CA4 | Filtros por usuario, operación o fecha | Hecho | 1 ok |
 
 ### HU-006 Carga y gestión de preferencias de búsqueda
 

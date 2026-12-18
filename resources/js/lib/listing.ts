@@ -1,16 +1,19 @@
 // Etiquetas y formatos compartidos de publicaciones (HU-004).
 
-export type ModerationStatus = 'pending' | 'approved' | 'rejected'
+// Estados del DER (Tabla 36). draft no se usa todavía: toda publicación nueva va a revisión.
+export type ModerationStatus = 'draft' | 'in_review' | 'published' | 'rejected'
 
 export const moderationStatusLabels: Record<string, string> = {
-    pending: 'En revisión',
-    approved: 'Aprobada',
+    draft: 'Borrador',
+    in_review: 'En revisión',
+    published: 'Aprobada',
     rejected: 'Rechazada',
 }
 
 export const moderationStatusClasses: Record<string, string> = {
-    pending: 'bg-[#FEF3C7] text-[#B45309]',
-    approved: 'bg-[#DCFCE7] text-[#15803D]',
+    draft: 'bg-[#F1F5F9] text-[#475569]',
+    in_review: 'bg-[#FEF3C7] text-[#B45309]',
+    published: 'bg-[#DCFCE7] text-[#15803D]',
     rejected: 'bg-[#FEE2E2] text-[#DC2626]',
 }
 

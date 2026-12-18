@@ -38,7 +38,7 @@ class ListingPublicationService
                 ...$this->listingAttributes($data),
                 'property_id'       => $property->property_id,
                 'publisher_id'      => $user->id,
-                'moderation_status' => 'pending',
+                'moderation_status' => Listing::STATUS_IN_REVIEW,
                 'allow_messages'    => true,
             ]);
         });
@@ -80,7 +80,7 @@ class ListingPublicationService
 
             $listing->fill([
                 ...$this->listingAttributes($data),
-                'moderation_status' => 'pending',
+                'moderation_status' => Listing::STATUS_IN_REVIEW,
                 'published_at'      => null,
             ]);
             $listing->rejected_at = null;

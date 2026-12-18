@@ -25,7 +25,7 @@ class ListingFactory extends Factory
             'price' => $this->generatePrice($operationType, $propertyType),
             'currency' => 'ARS',
             'availability_status' => fake()->randomElement(['available', 'available', 'reserved', 'unavailable']),
-            'moderation_status' => fake()->randomElement(['pending', 'approved', 'rejected']),
+            'moderation_status' => fake()->randomElement(['in_review', 'published', 'rejected']),
             'requirements' => $this->generateRequirements($operationType),
             'conditions' => $this->generateConditions($operationType),
             'allows_pets' => fake()->boolean(40),
@@ -116,18 +116,18 @@ class ListingFactory extends Factory
         ]);
     }
 
-    public function approved(): static
+    public function published(): static
     {
         return $this->state(fn (array $attributes) => [
-            'moderation_status' => 'approved',
+            'moderation_status' => 'published',
             'published_at' => fake()->dateTimeBetween('-1 month', 'now'),
         ]);
     }
 
-    public function pending(): static
+    public function inReview(): static
     {
         return $this->state(fn (array $attributes) => [
-            'moderation_status' => 'pending',
+            'moderation_status' => 'in_review',
             'published_at' => null,
         ]);
     }
@@ -145,7 +145,7 @@ class ListingFactory extends Factory
     {
         return $this->state(fn (array $attributes) => [
             'availability_status' => 'available',
-            'moderation_status' => 'approved',
+            'moderation_status' => 'published',
             'published_at' => fake()->dateTimeBetween('-1 month', 'now'),
         ]);
     }

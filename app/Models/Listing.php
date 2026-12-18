@@ -17,6 +17,22 @@ class Listing extends Model
 {
     use HasFactory, HasUuids, SoftDeletes;
 
+    /** Estados de moderación del DER del TFG (Tabla 36). */
+    public const STATUS_DRAFT = 'draft';
+
+    public const STATUS_IN_REVIEW = 'in_review';
+
+    public const STATUS_PUBLISHED = 'published';
+
+    public const STATUS_REJECTED = 'rejected';
+
+    public const MODERATION_STATUSES = [
+        self::STATUS_DRAFT,
+        self::STATUS_IN_REVIEW,
+        self::STATUS_PUBLISHED,
+        self::STATUS_REJECTED,
+    ];
+
     protected $table = 'listings';
     protected $primaryKey = 'listing_id';
 
@@ -89,7 +105,7 @@ class Listing extends Model
      */
     public function latestRejectionReason(): ?string
     {
-        if ($this->moderation_status !== 'rejected') {
+        if ($this->moderation_status !== self::STATUS_REJECTED) {
             return null;
         }
 
@@ -107,7 +123,7 @@ class Listing extends Model
     public function scopeAvailable($query)
     {
         return $query->where('availability_status', 'available')
-                    ->where('moderation_status', 'approved');
+                    ->where('moderation_status', self::STATUS_PUBLISHED);
     }
 
     public function scopeWithFilters(Builder $query, array $filters): Builder

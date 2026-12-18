@@ -86,7 +86,7 @@ it('HU-004.CA1 guarda la publicación en revisión y muestra la confirmación en
 
     $listing = Listing::with('property.images')->sole();
 
-    expect($listing->moderation_status)->toBe('pending')
+    expect($listing->moderation_status)->toBe('in_review')
         ->and($listing->publisher_id)->toBe($owner->id)
         ->and($listing->published_at)->toBeNull()
         ->and($listing->property->title)->toBe('Casa en alquiler con patio')
@@ -232,14 +232,14 @@ it('HU-004.CA8 el publicador ve en su panel el estado de cada publicación', fun
         ->get(route('dashboard'))
         ->assertInertia(fn (Assert $page) => $page
             ->component('Publisher/Dashboard')
-            ->where('stats', ['total' => 1, 'pending' => 1, 'approved' => 0, 'rejected' => 0])
+            ->where('stats', ['total' => 1, 'in_review' => 1, 'published' => 0, 'rejected' => 0])
             ->has('listings.data', 1)
             ->where('listings.data.0.listing_id', $listing->listing_id)
-            ->where('listings.data.0.moderation_status', 'pending')
+            ->where('listings.data.0.moderation_status', 'in_review')
             ->where('listings.data.0.contacts_count', 1)
             ->has('recentContacts', 1));
 
-    $this->get(route('dashboard', ['status' => 'approved']))
+    $this->get(route('dashboard', ['status' => 'published']))
         ->assertInertia(fn (Assert $page) => $page->has('listings.data', 0));
 
     $this->get(route('dashboard', ['search' => 'san martín']))
@@ -277,7 +277,7 @@ it('HU-004.CA8 el publicador ve el motivo de rechazo al editar y al reenviar vue
 
     $listing->refresh()->load('property.images');
 
-    expect($listing->moderation_status)->toBe('pending')
+    expect($listing->moderation_status)->toBe('in_review')
         ->and($listing->rejected_at)->toBeNull()
         ->and($listing->latestRejectionReason())->toBeNull()
         ->and($listing->property->title)->toBe('Casa con patio (fotos actualizadas)')
@@ -290,7 +290,7 @@ it('HU-004.CA8 el publicador ve el motivo de rechazo al editar y al reenviar vue
 it('HU-004.CA8 editar una publicación aprobada la vuelve a revisión', function () {
     $owner = publisherUser();
     $listing = publishListing($this, $owner);
-    $listing->update(['moderation_status' => 'approved', 'published_at' => now()]);
+    $listing->update(['moderation_status' => 'published', 'published_at' => now()]);
 
     $this->actingAs($owner)
         ->put(route('listings.update', $listing->listing_id), validListingPayload($this->neighborhood->neighborhood_id, [
@@ -299,7 +299,7 @@ it('HU-004.CA8 editar una publicación aprobada la vuelve a revisión', function
 
     $listing->refresh();
 
-    expect($listing->moderation_status)->toBe('pending')
+    expect($listing->moderation_status)->toBe('in_review')
         ->and($listing->published_at)->toBeNull()
         ->and((float) $listing->price)->toBe(300000.0)
         ->and($listing->property->images)->toHaveCount(1);
@@ -329,7 +329,7 @@ it('HU-004.CA9 sólo las publicaciones aprobadas son visibles en el listado y el
     $owner = publisherUser();
     $pending = publishListing($this, $owner, ['title' => 'Pendiente']);
     $approved = publishListing($this, $owner, ['title' => 'Aprobada']);
-    $approved->update(['moderation_status' => 'approved', 'published_at' => now()]);
+    $approved->update(['moderation_status' => 'published', 'published_at' => now()]);
 
     auth()->logout();
 

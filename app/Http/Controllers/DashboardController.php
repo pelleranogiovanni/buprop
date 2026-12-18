@@ -19,6 +19,11 @@ class DashboardController extends Controller
     {
         $user = auth()->user();
 
+        // El administrador trabaja desde el panel de revisión (TFG Fig. 32).
+        if ($user->hasRole('admin')) {
+            return redirect()->route('admin.listings.index');
+        }
+
         // Panel de publicaciones del propietario / inmobiliaria (TFG Fig. 26).
         if ($user->hasAnyRole(['owner', 'agency'])) {
             return Inertia::render('Publisher/Dashboard', $this->publisherDashboard->build(
@@ -82,24 +87,5 @@ class DashboardController extends Controller
                 'user' => $user->load('roles')
             ]
         ]);
-    }
-
-    public function updateModeration(Request $request, $listingId)
-    {
-        $user = auth()->user();
-        
-        if (!$user->hasRole('admin')) {
-            abort(403);
-        }
-        
-        $request->validate([
-            'status' => 'required|in:pending,approved,rejected'
-        ]);
-        
-        DB::table('listings')
-            ->where('listing_id', $listingId)
-            ->update(['moderation_status' => $request->status]);
-        
-        return back();
     }
 }

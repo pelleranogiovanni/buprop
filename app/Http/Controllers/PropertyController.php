@@ -58,7 +58,7 @@ class PropertyController extends Controller
 
         // Sólo las publicaciones aprobadas y disponibles son públicas; quien la publicó
         // (o un administrador) puede verla en cualquier estado como vista previa.
-        $isPublic = $listing->moderation_status === 'approved' && $listing->availability_status === 'available';
+        $isPublic = $listing->moderation_status === Listing::STATUS_PUBLISHED && $listing->availability_status === 'available';
         $user = auth()->user();
         $canPreview = $user && ((int) $user->id === (int) $listing->publisher_id || $user->hasRole('admin'));
         abort_unless($isPublic || $canPreview, 404);

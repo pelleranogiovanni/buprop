@@ -12,6 +12,11 @@ class ModerationLog extends Model
 {
     use HasFactory, HasUuids, SoftDeletes;
 
+    /** Acciones registradas (Tabla 37 del TFG). */
+    public const ACTION_APPROVED = 'approved';
+
+    public const ACTION_REJECTED = 'rejected';
+
     protected $table = 'moderation_logs';
     protected $primaryKey = 'moderation_id';
 
