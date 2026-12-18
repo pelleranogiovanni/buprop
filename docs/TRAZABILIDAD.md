@@ -2,13 +2,13 @@
 
 > Archivo generado por `php artisan trace:report` a partir de `docs/trazabilidad.yml`. No editar a mano.
 
-Criterios: 36 hechos, 9 parciales, 13 faltan, 0 difieren del diseño.
+Criterios: 40 hechos, 9 parciales, 9 faltan, 0 difieren del diseño.
 
 | HU | Historia | Módulo | Prioridad | Hechos | Parciales | Faltan | Difieren | Verificados por test |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | HU-001 | Registro de usuario y validación de perfil | Cuentas y acceso | Alta | 6/6 | 0 | 0 | 0 | 6/6 |
 | HU-002 | Inicio de sesión de usuario | Cuentas y acceso | Alta | 3/3 | 0 | 0 | 0 | 3/3 |
-| HU-003 | Gestión de usuarios y roles (administrador) | Usuarios y roles | Alta | 0/4 | 0 | 4 | 0 | 0/4 |
+| HU-003 | Gestión de usuarios y roles (administrador) | Usuarios y roles | Alta | 4/4 | 0 | 0 | 0 | 4/4 |
 | HU-004 | Publicación de propiedad con fotos, datos, requisitos y disponibilidad | Publicaciones | Alta | 9/9 | 0 | 0 | 0 | 9/9 |
 | HU-005 | Validación de publicaciones (administrador) | Moderación | Alta | 4/4 | 0 | 0 | 0 | 4/4 |
 | HU-006 | Carga y gestión de preferencias de búsqueda | Búsqueda | Media | 4/7 | 1 | 2 | 0 | 0/7 |
@@ -66,14 +66,14 @@ Código: `app/Providers/FortifyServiceProvider.php`, `app/Http/Responses/LoginRe
 ### HU-003 Gestión de usuarios y roles (administrador)
 
 Pencil: `XAqpW`, `Jc0oe`  
-Código: —
+Código: `app/Http/Controllers/Admin/UserManagementController.php`, `app/Services/Admin/UserManagementService.php`, `app/Services/Admin/UserPanelService.php`, `app/Support/AuditLog.php`, `app/Http/Middleware/EnsureUserIsActive.php`, `resources/js/pages/Admin/Users/Index.tsx`
 
 | Criterio | Descripción | Estado | Tests |
 | --- | --- | --- | --- |
-| HU-003.CA1 | El admin asigna o cambia el rol de un usuario | Falta | — |
-| HU-003.CA2 | Desactivar deja la cuenta inactiva y sin login | Falta | — |
-| HU-003.CA3 | Reactivar devuelve el acceso | Falta | — |
-| HU-003.CA4 | Cambio de rol o estado queda auditado (admin, fecha y hora, cambio) | Falta | — |
+| HU-003.CA1 | El admin asigna o cambia el rol de un usuario | Hecho | 2 ok |
+| HU-003.CA2 | Desactivar deja la cuenta inactiva y sin login | Hecho | 2 ok |
+| HU-003.CA3 | Reactivar devuelve el acceso | Hecho | 1 ok |
+| HU-003.CA4 | Cambio de rol o estado queda auditado (admin, fecha y hora, cambio) | Hecho | 1 ok |
 
 ### HU-004 Publicación de propiedad con fotos, datos, requisitos y disponibilidad
 

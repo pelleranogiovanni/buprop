@@ -48,12 +48,12 @@ stories:
     module: admin_users
     priority: Alta
     pencil: [XAqpW, Jc0oe]
-    code: []
+    code: [app/Http/Controllers/Admin/UserManagementController.php, app/Services/Admin/UserManagementService.php, app/Services/Admin/UserPanelService.php, app/Support/AuditLog.php, app/Http/Middleware/EnsureUserIsActive.php, resources/js/pages/Admin/Users/Index.tsx]
     criteria:
-      HU-003.CA1: { status: missing, text: "El admin asigna o cambia el rol de un usuario" }
-      HU-003.CA2: { status: missing, text: "Desactivar deja la cuenta inactiva y sin login" }
-      HU-003.CA3: { status: missing, text: "Reactivar devuelve el acceso" }
-      HU-003.CA4: { status: missing, text: "Cambio de rol o estado queda auditado (admin, fecha y hora, cambio)" }
+      HU-003.CA1: { status: done, text: "El admin asigna o cambia el rol de un usuario" }
+      HU-003.CA2: { status: done, text: "Desactivar deja la cuenta inactiva y sin login" }
+      HU-003.CA3: { status: done, text: "Reactivar devuelve el acceso" }
+      HU-003.CA4: { status: done, text: "Cambio de rol o estado queda auditado (admin, fecha y hora, cambio)" }
 
   HU-004:
     title: Publicación de propiedad con fotos, datos, requisitos y disponibilidad

@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react'
-import { Shield } from 'lucide-react'
+import { ClipboardCheck, Shield, Users } from 'lucide-react'
 import { ReactNode } from 'react'
 
 export const ADMIN_CONTAINER = 'mx-auto w-full max-w-[1200px] px-6'
@@ -45,5 +45,29 @@ export function AdminTitle({ title, description, extra, actions }: { title: stri
             </div>
             {actions}
         </div>
+    )
+}
+
+// Navegación entre las pantallas del administrador.
+export function AdminNav({ current }: { current: 'listings' | 'users' }) {
+    const items = [
+        { key: 'listings', href: '/admin/publicaciones', label: 'Revisión de publicaciones', icon: ClipboardCheck },
+        { key: 'users', href: '/admin/usuarios', label: 'Usuarios y roles', icon: Users },
+    ] as const
+
+    return (
+        <nav className="flex flex-wrap gap-2">
+            {items.map(({ key, href, label, icon: Icon }) => (
+                <Link
+                    key={key}
+                    href={href}
+                    className={`inline-flex items-center gap-2 rounded-[8px] border px-3.5 py-2 text-[13px] font-medium ${
+                        current === key ? 'border-primary bg-[#EEF2FF] text-primary' : 'border-border bg-card text-[#475569] hover:bg-muted'
+                    }`}
+                >
+                    <Icon className="h-4 w-4" /> {label}
+                </Link>
+            ))}
+        </nav>
     )
 }

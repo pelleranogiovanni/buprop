@@ -49,6 +49,7 @@ class HandleInertiaRequests extends Middleware
                 'success'          => fn () => $request->session()->get('success'),
                 'submittedListing' => fn () => $request->session()->get('submittedListing'),
                 'moderationResult' => fn () => $request->session()->get('moderationResult'),
+                'userUpdated'      => fn () => $request->session()->get('userUpdated'),
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];

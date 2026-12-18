@@ -48,6 +48,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/{listing}/suspender', [\App\Http\Controllers\Admin\ListingModerationController::class, 'suspend'])->name('suspend');
     });
 
+    // Usuarios y roles (HU-003)
+    Route::middleware('role:admin')->prefix('admin/usuarios')->name('admin.users.')->group(function () {
+        Route::get('/', [\App\Http\Controllers\Admin\UserManagementController::class, 'index'])->name('index');
+        Route::get('/{user}', [\App\Http\Controllers\Admin\UserManagementController::class, 'show'])->name('show');
+        Route::put('/{user}/rol', [\App\Http\Controllers\Admin\UserManagementController::class, 'updateRole'])->name('role');
+        Route::put('/{user}/estado', [\App\Http\Controllers\Admin\UserManagementController::class, 'updateStatus'])->name('status');
+    });
+
     // Contact requests
     Route::post('/contact-requests', [\App\Http\Controllers\ContactRequestController::class, 'store'])->name('contact-requests.store');
 
