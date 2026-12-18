@@ -2,6 +2,9 @@
 
 namespace App\Models;
 
+use App\Casts\ListingConditions;
+use App\Casts\ListingRequirements;
+use App\Support\ListingTerms;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -42,6 +45,8 @@ class Listing extends Model
         'allows_pets' => 'boolean',
         'allows_children' => 'boolean',
         'price' => 'decimal:2',
+        'requirements' => ListingRequirements::class,
+        'conditions' => ListingConditions::class,
     ];
 
     public function property(): BelongsTo
@@ -67,6 +72,36 @@ class Listing extends Model
     public function moderationLogs(): HasMany
     {
         return $this->hasMany(ModerationLog::class, 'listing_id', 'listing_id');
+    }
+
+    public function requirementsText(): string
+    {
+        return ListingTerms::requirementsText($this->requirements);
+    }
+
+    public function conditionsText(): string
+    {
+        return ListingTerms::conditionsText($this->conditions);
+    }
+
+    /**
+     * Motivo del último rechazo informado por un administrador (HU-004 CA8).
+     */
+    public function latestRejectionReason(): ?string
+    {
+        if ($this->moderation_status !== 'rejected') {
+            return null;
+        }
+
+        return $this->moderationLogs()
+            ->where('action', 'rejected')
+            ->latest()
+            ->value('reason');
+    }
+
+    public function scopeOwnedBy(Builder $query, User $user): Builder
+    {
+        return $query->where('publisher_id', $user->id);
     }
 
     public function scopeAvailable($query)

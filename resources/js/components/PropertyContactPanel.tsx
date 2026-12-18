@@ -42,6 +42,7 @@ interface PropertyContactPanelProps {
 const availabilityLabels: Record<string, string> = {
   available: "Disponible",
   reserved: "Reservada",
+  unavailable: "No disponible",
   rented: "Alquilada",
   sold: "Vendida",
 }

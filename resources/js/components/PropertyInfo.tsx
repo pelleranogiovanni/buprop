@@ -25,7 +25,9 @@ interface PropertyInfoProps {
     available_from: string
     availability_status?: string
     requirements?: string
+    requirements_list?: string[]
     conditions?: string
+    availability_notes?: string | null
     allows_pets?: boolean
     allows_children?: boolean
     updated_at?: string
@@ -41,6 +43,7 @@ const propertyTypeLabels: Record<string, string> = {
 const availabilityLabels: Record<string, string> = {
   available: "Disponible",
   reserved: "Reservada",
+  unavailable: "No disponible",
   rented: "Alquilada",
   sold: "Vendida",
 }
@@ -83,9 +86,8 @@ export function PropertyInfo({ property }: PropertyInfoProps) {
     ...(property.has_garage ? [{ icon: Car, label: "Garaje" }] : []),
   ]
 
-  const requirementsList = property.requirements
-    ? property.requirements.split(/[,.]/).map(r => r.trim()).filter(Boolean)
-    : []
+  const requirementsList = property.requirements_list
+    ?? (property.requirements ? property.requirements.split(/[,.]/).map(r => r.trim()).filter(Boolean) : [])
 
   return (
     <div className="flex flex-col gap-8">
@@ -213,6 +215,11 @@ export function PropertyInfo({ property }: PropertyInfoProps) {
           <span className="text-[13px] text-[#475569]">Última actualización</span>
           <span className="text-[13px] font-medium text-[#0F172A]">{relativeTime(property.updated_at)}</span>
         </div>
+        {property.availability_notes && (
+          <div className="rounded-[8px] bg-muted p-3 text-[13px] text-[#475569]">
+            {property.availability_notes}
+          </div>
+        )}
       </Card>
     </div>
   )
