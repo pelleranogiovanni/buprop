@@ -70,19 +70,19 @@ stories:
       HU-004.CA6: { status: done, text: "Disponibilidad: disponible, reservada o no disponible y fecha opcional" }
       HU-004.CA7: { status: done, text: "Ubicación: dirección, barrio o zona y enlace de mapa opcional" }
       HU-004.CA8: { status: done, text: "El publicador ve el estado y el motivo de rechazo en su panel" }
-      HU-004.CA9: { status: partial, text: "Al aprobar pasa a publicada y es visible en el listado" }
+      HU-004.CA9: { status: done, text: "Al aprobar pasa a publicada y es visible en el listado" }
 
   HU-005:
     title: Validación de publicaciones (administrador)
     module: moderation
     priority: Alta
     pencil: [OxjqA, I2XC5, Odlcr, C9CV1, Gc9Ae]
-    code: [app/Http/Controllers/DashboardController.php]
+    code: [app/Http/Controllers/Admin/ListingModerationController.php, app/Services/Moderation/ListingModerationService.php, app/Services/Moderation/ModerationPanelService.php, app/Http/Requests/Admin/RejectListingRequest.php, app/Notifications/ListingApproved.php, app/Notifications/ListingRejected.php, resources/js/pages/Admin/Listings/Index.tsx, resources/js/pages/Admin/Listings/Show.tsx]
     criteria:
-      HU-005.CA1: { status: partial, text: "Panel de revisión con título, operación, usuario, fecha y estado" }
-      HU-005.CA2: { status: partial, text: "Aprobar publica, hace visible y notifica al publicador" }
-      HU-005.CA3: { status: missing, text: "Rechazar exige motivo, cambia a rechazada y notifica con el motivo" }
-      HU-005.CA4: { status: missing, text: "Filtros por usuario, operación o fecha" }
+      HU-005.CA1: { status: done, text: "Panel de revisión con título, operación, usuario, fecha y estado" }
+      HU-005.CA2: { status: done, text: "Aprobar publica, hace visible y notifica al publicador" }
+      HU-005.CA3: { status: done, text: "Rechazar exige motivo, cambia a rechazada y notifica con el motivo" }
+      HU-005.CA4: { status: done, text: "Filtros por usuario, operación o fecha" }
 
   HU-006:
     title: Carga y gestión de preferencias de búsqueda

@@ -56,7 +56,7 @@ interface Filters {
 
 interface PublisherDashboardProps {
     publisher: { type: 'agency' | 'owner'; label: string }
-    stats: { total: number; pending: number; approved: number; rejected: number }
+    stats: { total: number; in_review: number; published: number; rejected: number }
     listings: Paginated<ListingRow>
     filters: Filters
     recentContacts: RecentContact[]
@@ -73,13 +73,11 @@ export default function PublisherDashboard({
     publisher, stats, listings, filters, recentContacts, recentVisits,
 }: PublisherDashboardProps) {
     const { auth, flash } = usePage<PageProps>().props
-    const [submittedTitle, setSubmittedTitle] = useState<string | null>(flash?.submittedListing?.title ?? null)
+    // El modal se abre con el flash de "enviada a revisión" y se cierra recordando ese flash.
+    const [closedFlash, setClosedFlash] = useState<unknown>(null)
+    const submittedTitle = flash?.submittedListing && closedFlash !== flash ? flash.submittedListing.title : null
     const [search, setSearch] = useState(filters.search)
     const firstRender = useRef(true)
-
-    useEffect(() => {
-        if (flash?.submittedListing) setSubmittedTitle(flash.submittedListing.title)
-    }, [flash?.submittedListing])
 
     const applyFilters = (changes: Partial<Filters>) => {
         const next = { ...filters, search, ...changes }
@@ -102,8 +100,8 @@ export default function PublisherDashboard({
 
     const statCards = [
         { label: 'Publicaciones totales', value: stats.total, icon: LayoutList, tone: 'bg-[#EEF2FF] text-primary' },
-        { label: 'En revisión', value: stats.pending, icon: Clock, tone: 'bg-[#FEF3C7] text-[#B45309]' },
-        { label: 'Aprobadas', value: stats.approved, icon: CircleCheck, tone: 'bg-[#DCFCE7] text-[#15803D]' },
+        { label: 'En revisión', value: stats.in_review, icon: Clock, tone: 'bg-[#FEF3C7] text-[#B45309]' },
+        { label: 'Aprobadas', value: stats.published, icon: CircleCheck, tone: 'bg-[#DCFCE7] text-[#15803D]' },
         { label: 'Rechazadas', value: stats.rejected, icon: CircleHelp, tone: 'bg-[#FEE2E2] text-[#DC2626]' },
     ]
 
@@ -180,8 +178,8 @@ export default function PublisherDashboard({
                             className="h-10 rounded-[8px] border border-border bg-[#F8FAFC] px-3 text-[14px]"
                         >
                             <option value="">Estado: Todas</option>
-                            <option value="pending">En revisión</option>
-                            <option value="approved">Aprobadas</option>
+                            <option value="in_review">En revisión</option>
+                            <option value="published">Aprobadas</option>
                             <option value="rejected">Rechazadas</option>
                         </select>
                         <select
@@ -342,7 +340,7 @@ export default function PublisherDashboard({
                 <PublicFooter />
             </div>
 
-            <ListingSubmittedModal title={submittedTitle} onClose={() => setSubmittedTitle(null)} />
+            <ListingSubmittedModal title={submittedTitle} onClose={() => setClosedFlash(flash)} />
         </>
     )
 }

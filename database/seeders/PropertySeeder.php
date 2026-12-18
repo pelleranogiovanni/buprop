@@ -287,7 +287,7 @@ class PropertySeeder extends Seeder
                 'price' => $property['price'],
                 'currency' => 'ARS',
                 'availability_status' => 'available',
-                'moderation_status' => 'approved',
+                'moderation_status' => 'published',
                 'requirements' => $property['operation'] === 'rent' 
                     ? 'Recibo de sueldo, garantía propietaria' 
                     : 'Documentación completa, seña del 30%',

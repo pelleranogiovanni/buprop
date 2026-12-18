@@ -1,4 +1,4 @@
-import { Head, Link, router } from '@inertiajs/react'
+import { Head, Link } from '@inertiajs/react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -8,7 +8,7 @@ import {
   SentVisitsCard, ReceivedVisitsCard,
   type SentVisit, type ReceivedVisit,
 } from '@/components/VisitRequestsPanel'
-import { Plus, Eye, Edit, Trash2 } from 'lucide-react'
+import { Plus, Eye, Edit } from 'lucide-react'
 
 interface Listing {
   listing_id: string
@@ -50,12 +50,12 @@ export default function Dashboard({ listings = [], sentVisits = [], receivedVisi
   const isPublisher = auth.user.roles?.some(role => ['owner', 'agency', 'admin'].includes(role.name))
   const getStatusBadge = (status: string) => {
     const statusConfig = {
-      pending: { label: 'Pendiente', variant: 'secondary' as const },
-      approved: { label: 'Aprobada', variant: 'default' as const },
+      in_review: { label: 'En revisión', variant: 'secondary' as const },
+      published: { label: 'Aprobada', variant: 'default' as const },
       rejected: { label: 'Rechazada', variant: 'destructive' as const },
     }
     
-    const config = statusConfig[status as keyof typeof statusConfig] || statusConfig.pending
+    const config = statusConfig[status as keyof typeof statusConfig] || statusConfig.in_review
     return <Badge variant={config.variant}>{config.label}</Badge>
   }
 
@@ -131,7 +131,7 @@ export default function Dashboard({ listings = [], sentVisits = [], receivedVisi
               <Card>
                 <CardContent className="p-6">
                   <div className="text-2xl font-bold text-green-600">
-                    {listings?.filter(l => l.moderation_status === 'approved').length || 0}
+                    {listings?.filter(l => l.moderation_status === 'published').length || 0}
                   </div>
                   <p className="text-sm text-muted-foreground">Aprobadas</p>
                 </CardContent>
@@ -140,7 +140,7 @@ export default function Dashboard({ listings = [], sentVisits = [], receivedVisi
               <Card>
                 <CardContent className="p-6">
                   <div className="text-2xl font-bold text-yellow-600">
-                    {listings?.filter(l => l.moderation_status === 'pending').length || 0}
+                    {listings?.filter(l => l.moderation_status === 'in_review').length || 0}
                   </div>
                   <p className="text-sm text-muted-foreground">Pendientes</p>
                 </CardContent>
@@ -237,42 +237,11 @@ export default function Dashboard({ listings = [], sentVisits = [], receivedVisi
                                     <Eye className="w-4 h-4" />
                                   </Link>
                                 </Button>
-                                {auth.user.roles?.some(role => role.name === 'admin') ? (
-                                  <>
-                                    {listing.moderation_status !== 'approved' && (
-                                      <Button 
-                                        variant="outline" 
-                                        size="sm" 
-                                        className="text-green-600"
-                                        onClick={() => {
-                                          router.patch(`/listings/${listing.listing_id}/moderation`, {
-                                            status: 'approved'
-                                          });
-                                        }}
-                                      >
-                                        Aprobar
-                                      </Button>
-                                    )}
-                                    {listing.moderation_status !== 'rejected' && (
-                                      <Button 
-                                        variant="outline" 
-                                        size="sm" 
-                                        className="text-red-600"
-                                        onClick={() => {
-                                          router.patch(`/listings/${listing.listing_id}/moderation`, {
-                                            status: 'rejected'
-                                          });
-                                        }}
-                                      >
-                                        Rechazar
-                                      </Button>
-                                    )}
-                                  </>
-                                ) : (
-                                  <Button variant="outline" size="sm">
+                                <Button variant="outline" size="sm" asChild>
+                                  <Link href={`/listings/${listing.listing_id}/edit`}>
                                     <Edit className="w-4 h-4" />
-                                  </Button>
-                                )}
+                                  </Link>
+                                </Button>
                               </div>
                             </td>
                           </tr>

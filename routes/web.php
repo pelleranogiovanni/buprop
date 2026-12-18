@@ -38,7 +38,15 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/listings/{listing}/edit', [\App\Http\Controllers\PublishController::class, 'edit'])->name('listings.edit');
         Route::put('/listings/{listing}', [\App\Http\Controllers\PublishController::class, 'update'])->name('listings.update');
     });
-    Route::patch('/listings/{listing}/moderation', [\App\Http\Controllers\DashboardController::class, 'updateModeration'])->name('listings.moderation');
+
+    // Moderación de publicaciones (HU-005)
+    Route::middleware('role:admin')->prefix('admin/publicaciones')->name('admin.listings.')->group(function () {
+        Route::get('/', [\App\Http\Controllers\Admin\ListingModerationController::class, 'index'])->name('index');
+        Route::get('/{listing}', [\App\Http\Controllers\Admin\ListingModerationController::class, 'show'])->name('show');
+        Route::post('/{listing}/aprobar', [\App\Http\Controllers\Admin\ListingModerationController::class, 'approve'])->name('approve');
+        Route::post('/{listing}/rechazar', [\App\Http\Controllers\Admin\ListingModerationController::class, 'reject'])->name('reject');
+        Route::post('/{listing}/suspender', [\App\Http\Controllers\Admin\ListingModerationController::class, 'suspend'])->name('suspend');
+    });
 
     // Contact requests
     Route::post('/contact-requests', [\App\Http\Controllers\ContactRequestController::class, 'store'])->name('contact-requests.store');

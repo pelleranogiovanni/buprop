@@ -24,6 +24,7 @@ interface ListingFormData {
     listing_id: string
     moderation_status: string
     rejection_reason: string | null
+    rejection_action: string | null
     title: string
     description: string
     property_type: string
@@ -245,7 +246,7 @@ export default function ListingForm({ neighborhoods, options, publisher, listing
                             <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-[#DC2626]" />
                             <div className="flex flex-col gap-1 text-[13px]">
                                 <div className="flex items-center gap-2">
-                                    <span className="font-semibold text-[#991B1B]">Publicación rechazada</span>
+                                    <span className="font-semibold text-[#991B1B]">{listing.rejection_action === 'suspended' ? 'Publicación suspendida' : 'Publicación rechazada'}</span>
                                     <ModerationStatusBadge status="rejected" />
                                 </div>
                                 <p className="text-[#7F1D1D]">
@@ -261,7 +262,7 @@ export default function ListingForm({ neighborhoods, options, publisher, listing
                             <div className="flex flex-col gap-1 text-[13px]">
                                 <div className="flex items-center gap-2">
                                     <span className="font-semibold text-[#92400E]">{isEdit ? 'Al guardar:' : 'Estado inicial:'}</span>
-                                    <ModerationStatusBadge status="pending" />
+                                    <ModerationStatusBadge status="in_review" />
                                 </div>
                                 <p className="text-[#92400E]">
                                     {isEdit
@@ -566,7 +567,7 @@ export default function ListingForm({ neighborhoods, options, publisher, listing
                                 </div>
                                 <div className="flex items-center justify-between border-t border-border pt-3 text-[13px]">
                                     <span className="text-[#475569]">Estado</span>
-                                    <ModerationStatusBadge status="pending" />
+                                    <ModerationStatusBadge status="in_review" />
                                 </div>
                                 <div className="flex flex-col gap-0.5 text-[12px]">
                                     <span className="text-[#64748B]">Publicado por</span>

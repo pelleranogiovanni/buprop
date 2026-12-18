@@ -29,7 +29,7 @@ export function ListingSubmittedModal({ title, onClose }: ListingSubmittedModalP
                     </div>
                     <div className="flex items-center justify-between gap-4">
                         <span className="text-[#475569]">Estado</span>
-                        <ModerationStatusBadge status="pending" />
+                        <ModerationStatusBadge status="in_review" />
                     </div>
                 </div>
 
