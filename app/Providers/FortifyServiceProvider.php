@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Actions\Fortify\CreateNewUser;
 use App\Actions\Fortify\ResetUserPassword;
 use App\Models\User;
+use App\Support\AccountStatus;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -60,8 +61,7 @@ class FortifyServiceProvider extends ServiceProvider
 
             if (! $user->is_active) {
                 throw ValidationException::withMessages([
-                    'account' => 'Tu cuenta está desactivada y no podés iniciar sesión. Para reactivarla, escribí a '
-                        .config('mail.from.address').' desde el email con el que te registraste.',
+                    'account' => AccountStatus::inactiveMessage(),
                 ]);
             }
 

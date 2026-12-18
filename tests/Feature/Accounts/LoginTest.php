@@ -50,3 +50,27 @@ it('HU-002.CA3 bloquea a un usuario inactivo e indica cómo reactivar la cuenta'
 
     $this->assertGuest();
 });
+
+it('HU-002.CA3 cierra la sesión de un usuario desactivado mientras navega', function () {
+    $owner = User::factory()->create();
+    $owner->assignRole('owner');
+
+    $this->actingAs($owner)->get(route('dashboard'))->assertOk();
+
+    $owner->update(['is_active' => false]);
+
+    $this->get(route('dashboard'))
+        ->assertRedirect(route('login'))
+        ->assertSessionHasErrors(['account']);
+
+    $this->assertGuest();
+});
+
+it('HU-002.CA3 muestra el email de soporte configurado', function () {
+    config(['buprop.support_email' => 'ayuda@buprop.com.ar']);
+    $user = User::factory()->withoutTwoFactor()->create(['is_active' => false]);
+
+    $this->post(route('login.store'), ['email' => $user->email, 'password' => 'password']);
+
+    expect(session('errors')->first('account'))->toContain('ayuda@buprop.com.ar');
+});

@@ -61,7 +61,7 @@ Código: `app/Providers/FortifyServiceProvider.php`, `app/Http/Responses/LoginRe
 | --- | --- | --- | --- |
 | HU-002.CA1 | Credenciales incorrectas muestran error | Hecho | 1 ok |
 | HU-002.CA2 | Usuario validado accede a la home | Hecho | 2 ok |
-| HU-002.CA3 | Usuario inactivo ve mensaje de bloqueo y pasos para reactivar | Hecho | 1 ok |
+| HU-002.CA3 | Usuario inactivo ve mensaje de bloqueo y pasos para reactivar | Hecho | 3 ok |
 
 ### HU-003 Gestión de usuarios y roles (administrador)
 
