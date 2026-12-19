@@ -37,6 +37,20 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/publicar', [\App\Http\Controllers\PublishController::class, 'store'])->name('publish.store');
         Route::get('/listings/{listing}/edit', [\App\Http\Controllers\PublishController::class, 'edit'])->name('listings.edit');
         Route::put('/listings/{listing}', [\App\Http\Controllers\PublishController::class, 'update'])->name('listings.update');
+
+        // Consultas y visitas recibidas (HU-011, HU-012, Fig. 30 y 31)
+        Route::get('/panel/consultas', [\App\Http\Controllers\Publisher\ReceivedContactController::class, 'index'])->name('publisher.contacts.index');
+        Route::post('/panel/consultas/{contactRequest}/revisada', [\App\Http\Controllers\Publisher\ReceivedContactController::class, 'markRead'])->name('publisher.contacts.read');
+        Route::get('/panel/visitas', [\App\Http\Controllers\Publisher\ReceivedVisitController::class, 'index'])->name('publisher.visits.index');
+        Route::post('/panel/visitas/{visitRequest}/confirmar', [\App\Http\Controllers\Publisher\ReceivedVisitController::class, 'confirm'])->name('publisher.visits.confirm');
+        Route::post('/panel/visitas/{visitRequest}/rechazar', [\App\Http\Controllers\Publisher\ReceivedVisitController::class, 'reject'])->name('publisher.visits.reject');
+        Route::post('/panel/visitas/{visitRequest}/realizada', [\App\Http\Controllers\Publisher\ReceivedVisitController::class, 'markDone'])->name('publisher.visits.done');
+    });
+
+    // Seguimiento del interesado (Fig. 21: "Ver todas")
+    Route::middleware('role:tenant')->group(function () {
+        Route::get('/mis-consultas', [\App\Http\Controllers\Tenant\SentRequestsController::class, 'contacts'])->name('tenant.contacts.index');
+        Route::get('/mis-visitas', [\App\Http\Controllers\Tenant\SentRequestsController::class, 'visits'])->name('tenant.visits.index');
     });
 
     // Moderación de publicaciones (HU-005)
