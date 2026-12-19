@@ -155,19 +155,19 @@ stories:
     module: contact
     priority: Alta
     pencil: [LDmgQ, XBZTu, M6Jzc, xk1uR, Yswy8]
-    code: [app/Http/Controllers/ContactRequestController.php, app/Services/ContactRequestService.php]
+    code: [app/Http/Controllers/ContactRequestController.php, app/Services/ContactRequestService.php, app/Services/RequestPresenter.php, app/Notifications/ContactRequestReceived.php, app/Http/Controllers/Publisher/ReceivedContactController.php, app/Http/Controllers/Tenant/SentRequestsController.php, resources/js/components/requests/ContactDetailModal.tsx, resources/js/pages/Publisher/Contacts.tsx, resources/js/pages/Tenant/Contacts.tsx]
     criteria:
-      HU-011.CA1: { status: partial, text: "Envía la consulta y se notifica por correo" }
-      HU-011.CA2: { status: partial, text: "Guarda historial asociado a propiedad, interesado y publicador" }
-      HU-011.CA3: { status: partial, text: "Propiedad no disponible informa el estado" }
+      HU-011.CA1: { status: done, text: "Envía la consulta y se notifica por correo" }
+      HU-011.CA2: { status: done, text: "Guarda historial asociado a propiedad, interesado y publicador" }
+      HU-011.CA3: { status: done, text: "Propiedad no disponible informa el estado" }
 
   HU-012:
     title: Solicitud de visita a la propiedad
     module: contact
     priority: Media
     pencil: [ssnYj, NDDzF, xoIUC, lrNzS, EaZXZ]
-    code: [app/Http/Controllers/VisitRequestController.php, app/Services/VisitRequestService.php]
+    code: [app/Http/Controllers/VisitRequestController.php, app/Services/VisitRequestService.php, app/Models/VisitRequest.php, app/Casts/VisitComment.php, app/Notifications/VisitRequestReceived.php, app/Notifications/VisitRequestAnswered.php, app/Http/Controllers/Publisher/ReceivedVisitController.php, resources/js/components/requests/VisitDetailModal.tsx, resources/js/pages/Publisher/Visits.tsx, resources/js/pages/Tenant/Visits.tsx]
     criteria:
-      HU-012.CA1: { status: partial, text: "Envía la solicitud al propietario o inmobiliaria" }
-      HU-012.CA2: { status: partial, text: "Registra fecha o franja preferida y la envía" }
-      HU-012.CA3: { status: missing, text: "No permite duplicar una visita pendiente para la misma propiedad e interesado" }
+      HU-012.CA1: { status: done, text: "Envía la solicitud al propietario o inmobiliaria" }
+      HU-012.CA2: { status: done, text: "Registra fecha o franja preferida y la envía" }
+      HU-012.CA3: { status: done, text: "No permite duplicar una visita pendiente para la misma propiedad e interesado" }

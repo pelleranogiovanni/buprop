@@ -1,12 +1,16 @@
 import { Head, Link, router, usePage } from '@inertiajs/react'
 import { useState } from 'react'
 import {
-    ArrowRight, Bath, BedDouble, CalendarDays, CircleCheck, GitCompare, Mail, MapPin, Maximize2, Pencil,
+    ArrowRight, Bath, BedDouble, CircleCheck, GitCompare, Mail, MapPin, Maximize2, Pencil,
     Search, SlidersHorizontal, Sparkles, User, X,
 } from 'lucide-react'
 import { AuthenticatedHeader } from '@/components/AuthenticatedHeader'
 import { PublicFooter } from '@/components/PublicFooter'
-import { formatDate, formatPrice, operationLabels, timeSlotLabels } from '@/lib/listing'
+import { formatPrice, operationLabels } from '@/lib/listing'
+import { ContactDetailModal } from '@/components/requests/ContactDetailModal'
+import { ContactCard, VisitCard } from '@/components/requests/RequestCards'
+import { VisitDetailModal } from '@/components/requests/VisitDetailModal'
+import type { ContactItem, VisitItem } from '@/components/requests/types'
 import type { SharedData } from '@/types'
 
 interface Match {
@@ -34,57 +38,18 @@ interface RecommendedListing {
     match: Match | null
 }
 
-interface RecentContact {
-    id: string
-    listing_id: string
-    property_title: string | null
-    publisher_name: string | null
-    message: string
-    status: string
-    created_at: string | null
-}
-
-interface RecentVisit {
-    id: string
-    listing_id: string
-    property_title: string | null
-    publisher_name: string | null
-    preferred_date: string | null
-    preferred_time_slot: string | null
-    status: string
-}
-
 interface TenantDashboardProps {
     firstName: string
     preferences: string[] | null
     recommended: RecommendedListing[]
-    contacts: RecentContact[]
-    visits: RecentVisit[]
+    contacts: ContactItem[]
+    visits: VisitItem[]
     examples: string[]
 }
 
 type PageProps = SharedData & { flash?: { success?: string | null } }
 
 const CONTAINER = 'mx-auto w-full max-w-[960px] px-6'
-
-const contactStatus: Record<string, { label: string; className: string }> = {
-    sent: { label: 'Enviada', className: 'bg-[#EEF2FF] text-primary' },
-    read: { label: 'Leída', className: 'bg-[#DCFCE7] text-[#15803D]' },
-    closed: { label: 'Cerrada', className: 'bg-[#F1F5F9] text-[#475569]' },
-}
-
-const visitStatus: Record<string, { label: string; className: string }> = {
-    // Estados del DER (Tabla 39).
-    requested: { label: 'Pendiente de confirmación', className: 'bg-[#FEF3C7] text-[#B45309]' },
-    scheduled: { label: 'Confirmada', className: 'bg-[#DCFCE7] text-[#15803D]' },
-    done: { label: 'Realizada', className: 'bg-[#F1F5F9] text-[#475569]' },
-    cancelled: { label: 'Cancelada', className: 'bg-[#FEE2E2] text-[#DC2626]' },
-}
-
-function StatusPill({ config }: { config?: { label: string; className: string } }) {
-    if (!config) return null
-    return <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${config.className}`}>{config.label}</span>
-}
 
 function Card({ children, className = '' }: { children: React.ReactNode; className?: string }) {
     return <div className={`rounded-[10px] border border-border bg-card ${className}`}>{children}</div>
@@ -95,6 +60,10 @@ export default function TenantDashboard({ firstName, preferences, recommended, c
     const [query, setQuery] = useState('')
     const [closedFlash, setClosedFlash] = useState<unknown>(null)
     const success = flash?.success && closedFlash !== flash ? flash.success : null
+    const [openContactId, setOpenContactId] = useState<string | null>(null)
+    const [openVisitId, setOpenVisitId] = useState<string | null>(null)
+    const openContact = contacts.find((contact) => contact.contact_id === openContactId) ?? null
+    const openVisit = visits.find((visit) => visit.visit_id === openVisitId) ?? null
 
     const search = () => {
         const q = query.trim()
@@ -105,7 +74,7 @@ export default function TenantDashboard({ firstName, preferences, recommended, c
         { icon: SlidersHorizontal, title: 'Mis preferencias', text: 'Revisá o actualizá los criterios que usás para buscar.', href: '/preferencias', action: 'Editar preferencias' },
         { icon: Search, title: 'Buscar propiedades', text: 'Explorá publicaciones disponibles en Villa Ángela.', href: '/properties', action: 'Ver propiedades' },
         { icon: GitCompare, title: 'Comparar propiedades', text: 'Compará propiedades seleccionadas por precio, ubicación y características.', href: '/comparador', action: 'Ir a comparación' },
-        { icon: Mail, title: 'Mis consultas', text: 'Revisá las consultas enviadas a publicaciones.', href: '#consultas', action: 'Ver consultas' },
+        { icon: Mail, title: 'Mis consultas', text: 'Revisá las consultas enviadas a publicaciones.', href: '/mis-consultas', action: 'Ver consultas' },
     ]
 
     return (
@@ -278,58 +247,40 @@ export default function TenantDashboard({ firstName, preferences, recommended, c
 
                     {/* Consultas recientes */}
                     <section id="consultas" className="flex flex-col gap-3">
-                        <h2 className="text-[17px] font-semibold text-[#0F172A]">Consultas recientes</h2>
+                        <div className="flex items-center justify-between gap-3">
+                            <h2 className="text-[17px] font-semibold text-[#0F172A]">Consultas recientes</h2>
+                            <Link href="/mis-consultas" className="text-[13px] text-primary hover:underline">Ver todas las consultas →</Link>
+                        </div>
                         {contacts.length === 0 ? (
                             <Card className="p-5 text-[13px] text-[#475569]">
                                 Todavía no enviaste consultas. Cuando contactes una publicación, la consulta aparecerá en esta sección.
                             </Card>
                         ) : contacts.map(contact => (
-                            <Card key={contact.id} className="flex items-center justify-between gap-4 px-4 py-3">
-                                <div className="flex min-w-0 flex-col gap-0.5">
-                                    <div className="flex flex-wrap items-center gap-2">
-                                        <span className="text-[14px] font-semibold text-[#0F172A]">{contact.property_title ?? 'Publicación'}</span>
-                                        <StatusPill config={contactStatus[contact.status]} />
-                                    </div>
-                                    <span className="text-[12px] text-[#94A3B8]">{contact.publisher_name} · {formatDate(contact.created_at)}</span>
-                                    <p className="line-clamp-1 text-[13px] text-[#475569]">{contact.message}</p>
-                                </div>
-                                <Link href={`/properties/${contact.listing_id}`} className="shrink-0 rounded-[6px] bg-[#F1F5F9] px-3 py-1.5 text-[12px] text-[#475569] hover:bg-[#E2E8F0]">
-                                    Ver publicación
-                                </Link>
-                            </Card>
+                            <ContactCard key={contact.contact_id} contact={contact} mode="tenant" onOpen={() => setOpenContactId(contact.contact_id)} />
                         ))}
                     </section>
 
                     {/* Solicitudes de visita */}
                     <section className="flex flex-col gap-3">
-                        <h2 className="text-[17px] font-semibold text-[#0F172A]">Solicitudes de visita</h2>
+                        <div className="flex items-center justify-between gap-3">
+                            <h2 className="text-[17px] font-semibold text-[#0F172A]">Solicitudes de visita</h2>
+                            <Link href="/mis-visitas" className="text-[13px] text-primary hover:underline">Ver todas las solicitudes →</Link>
+                        </div>
                         {visits.length === 0 ? (
                             <Card className="p-5 text-[13px] text-[#475569]">
                                 Todavía no solicitaste visitas. Cuando solicites visitar una propiedad, la solicitud aparecerá en esta sección.
                             </Card>
                         ) : visits.map(visit => (
-                            <Card key={visit.id} className="flex items-center justify-between gap-4 px-4 py-3">
-                                <div className="flex min-w-0 flex-col gap-0.5">
-                                    <div className="flex flex-wrap items-center gap-2">
-                                        <span className="text-[14px] font-semibold text-[#0F172A]">{visit.property_title ?? 'Publicación'}</span>
-                                        <StatusPill config={visitStatus[visit.status]} />
-                                    </div>
-                                    <span className="flex items-center gap-1 text-[12px] text-[#94A3B8]">
-                                        <CalendarDays className="h-3.5 w-3.5" />
-                                        {visit.publisher_name} · {formatDate(visit.preferred_date)}
-                                        {visit.preferred_time_slot && ` · Franja: ${timeSlotLabels[visit.preferred_time_slot] ?? visit.preferred_time_slot}`}
-                                    </span>
-                                </div>
-                                <Link href={`/properties/${visit.listing_id}`} className="shrink-0 rounded-[6px] bg-[#F1F5F9] px-3 py-1.5 text-[12px] text-[#475569] hover:bg-[#E2E8F0]">
-                                    Ver publicación
-                                </Link>
-                            </Card>
+                            <VisitCard key={visit.visit_id} visit={visit} mode="tenant" onOpen={() => setOpenVisitId(visit.visit_id)} />
                         ))}
                     </section>
                 </main>
 
                 <PublicFooter />
             </div>
+
+            <ContactDetailModal contact={openContact} mode="tenant" onClose={() => setOpenContactId(null)} />
+            <VisitDetailModal visit={openVisit} mode="tenant" onClose={() => setOpenVisitId(null)} />
         </>
     )
 }

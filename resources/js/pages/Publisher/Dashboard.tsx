@@ -7,7 +7,11 @@ import { AuthenticatedHeader } from '@/components/AuthenticatedHeader'
 import { PublicFooter } from '@/components/PublicFooter'
 import { ModerationStatusBadge } from '@/components/listings/ModerationStatusBadge'
 import { ListingSubmittedModal } from '@/components/listings/ListingSubmittedModal'
-import { formatDate, formatDateTime, formatPrice, operationLabels, timeSlotLabels } from '@/lib/listing'
+import { formatDate, formatPrice, operationLabels } from '@/lib/listing'
+import { ContactDetailModal } from '@/components/requests/ContactDetailModal'
+import { ContactCard, VisitCard } from '@/components/requests/RequestCards'
+import { VisitDetailModal } from '@/components/requests/VisitDetailModal'
+import type { ContactItem, VisitItem } from '@/components/requests/types'
 import type { SharedData } from '@/types'
 
 interface ListingRow {
@@ -31,23 +35,6 @@ interface Paginated<T> {
     links: Array<{ url: string | null; label: string; active: boolean }>
 }
 
-interface RecentContact {
-    contact_id: string
-    requester_name: string
-    property_title: string
-    message: string
-    created_at: string | null
-}
-
-interface RecentVisit {
-    visit_id: string
-    requester_name: string
-    property_title: string
-    preferred_date: string | null
-    preferred_time_slot: string
-    preferred_time: string | null
-}
-
 interface Filters {
     search: string
     status: string
@@ -59,8 +46,8 @@ interface PublisherDashboardProps {
     stats: { total: number; in_review: number; published: number; rejected: number }
     listings: Paginated<ListingRow>
     filters: Filters
-    recentContacts: RecentContact[]
-    recentVisits: RecentVisit[]
+    recentContacts: ContactItem[]
+    recentVisits: VisitItem[]
 }
 
 type PageProps = SharedData & {
@@ -78,6 +65,11 @@ export default function PublisherDashboard({
     const submittedTitle = flash?.submittedListing && closedFlash !== flash ? flash.submittedListing.title : null
     const successMessage = flash?.success && closedFlash !== flash ? flash.success : null
     const [search, setSearch] = useState(filters.search)
+    // Modales de detalle (Fig. 30 y 31): se guarda el id para mostrar los datos actualizados.
+    const [openContactId, setOpenContactId] = useState<string | null>(null)
+    const [openVisitId, setOpenVisitId] = useState<string | null>(null)
+    const openContact = recentContacts.find((contact) => contact.contact_id === openContactId) ?? null
+    const openVisit = recentVisits.find((visit) => visit.visit_id === openVisitId) ?? null
     const firstRender = useRef(true)
 
     const applyFilters = (changes: Partial<Filters>) => {
@@ -299,49 +291,24 @@ export default function PublisherDashboard({
 
                     {/* Consultas recientes */}
                     <section className="flex flex-col gap-3">
-                        <h2 className="text-[18px] font-bold text-[#0F172A]">Consultas recientes recibidas</h2>
+                        <SectionHeader title="Consultas recientes recibidas" href="/panel/consultas" />
                         {recentContacts.length === 0 ? (
                             <EmptyBox icon={Mail} text="Todavía no recibiste consultas en tus publicaciones." />
                         ) : (
                             recentContacts.map((contact) => (
-                                <div key={contact.contact_id} className="flex flex-col gap-1 rounded-[12px] border border-border bg-card p-5">
-                                    <div className="flex flex-wrap items-center gap-2">
-                                        <Mail className="h-4 w-4 text-primary" />
-                                        <span className="text-[15px] font-semibold text-[#0F172A]">{contact.requester_name}</span>
-                                        <span className="rounded-full border border-[#C7D2FE] bg-[#EEF2FF] px-2 py-0.5 text-[11px] text-primary">
-                                            {contact.property_title}
-                                        </span>
-                                    </div>
-                                    <span className="flex items-center gap-1.5 text-[13px] text-[#475569]">
-                                        <Clock className="h-3.5 w-3.5" />
-                                        {formatDateTime(contact.created_at)}
-                                    </span>
-                                    <p className="line-clamp-1 text-[13px] text-[#334155]">{contact.message}</p>
-                                </div>
+                                <ContactCard key={contact.contact_id} contact={contact} mode="publisher" onOpen={() => setOpenContactId(contact.contact_id)} />
                             ))
                         )}
                     </section>
 
                     {/* Visitas recientes */}
                     <section className="flex flex-col gap-3">
-                        <h2 className="text-[18px] font-bold text-[#0F172A]">Solicitudes de visita recibidas</h2>
+                        <SectionHeader title="Solicitudes de visita recibidas" href="/panel/visitas" />
                         {recentVisits.length === 0 ? (
                             <EmptyBox icon={CalendarDays} text="Todavía no recibiste solicitudes de visita." />
                         ) : (
                             recentVisits.map((visit) => (
-                                <div key={visit.visit_id} className="flex flex-col gap-1 rounded-[12px] border border-border bg-card p-5">
-                                    <div className="flex flex-wrap items-center gap-2">
-                                        <CalendarDays className="h-4 w-4 text-[#7C3AED]" />
-                                        <span className="text-[15px] font-semibold text-[#0F172A]">{visit.requester_name}</span>
-                                        <span className="rounded-full border border-[#DDD6FE] bg-[#F5F3FF] px-2 py-0.5 text-[11px] text-[#7C3AED]">
-                                            {visit.property_title}
-                                        </span>
-                                    </div>
-                                    <span className="flex items-center gap-1.5 text-[13px] text-[#475569]">
-                                        <Clock className="h-3.5 w-3.5" />
-                                        {formatDate(visit.preferred_date)} · {visit.preferred_time ?? timeSlotLabels[visit.preferred_time_slot] ?? visit.preferred_time_slot}
-                                    </span>
-                                </div>
+                                <VisitCard key={visit.visit_id} visit={visit} mode="publisher" onOpen={() => setOpenVisitId(visit.visit_id)} />
                             ))
                         )}
                     </section>
@@ -351,6 +318,8 @@ export default function PublisherDashboard({
             </div>
 
             <ListingSubmittedModal title={submittedTitle} onClose={() => setClosedFlash(flash)} />
+            <ContactDetailModal contact={openContact} mode="publisher" onClose={() => setOpenContactId(null)} />
+            <VisitDetailModal visit={openVisit} mode="publisher" onClose={() => setOpenVisitId(null)} />
         </>
     )
 }
@@ -378,6 +347,15 @@ function EmptyListings({ filtered }: { filtered: boolean }) {
                     Crear publicación
                 </Link>
             )}
+        </div>
+    )
+}
+
+function SectionHeader({ title, href }: { title: string; href: string }) {
+    return (
+        <div className="flex items-center justify-between gap-3">
+            <h2 className="text-[18px] font-bold text-[#0F172A]">{title}</h2>
+            <Link href={href} className="text-[13px] font-semibold text-primary hover:underline">Ver todas →</Link>
         </div>
     )
 }

@@ -2,7 +2,7 @@
 
 > Archivo generado por `php artisan trace:report` a partir de `docs/trazabilidad.yml`. No editar a mano.
 
-Criterios: 52 hechos, 5 parciales, 1 faltan, 0 difieren del diseño.
+Criterios: 58 hechos, 0 parciales, 0 faltan, 0 difieren del diseño.
 
 | HU | Historia | Módulo | Prioridad | Hechos | Parciales | Faltan | Difieren | Verificados por test |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -16,8 +16,8 @@ Criterios: 52 hechos, 5 parciales, 1 faltan, 0 difieren del diseño.
 | HU-008 | Búsqueda de propiedades en lenguaje natural | Búsqueda | Media | 4/4 | 0 | 0 | 0 | 4/4 |
 | HU-009 | Visualización del detalle de la propiedad | Búsqueda | Alta | 3/3 | 0 | 0 | 0 | 3/3 |
 | HU-010 | Comparación de propiedades seleccionadas | Comparación | Media | 4/4 | 0 | 0 | 0 | 1/4 |
-| HU-011 | Contacto con propietario o inmobiliaria desde la plataforma | Contacto y visitas | Alta | 0/3 | 3 | 0 | 0 | 0/3 |
-| HU-012 | Solicitud de visita a la propiedad | Contacto y visitas | Media | 0/3 | 2 | 1 | 0 | 0/3 |
+| HU-011 | Contacto con propietario o inmobiliaria desde la plataforma | Contacto y visitas | Alta | 3/3 | 0 | 0 | 0 | 3/3 |
+| HU-012 | Solicitud de visita a la propiedad | Contacto y visitas | Media | 3/3 | 0 | 0 | 0 | 3/3 |
 
 ## Inconsistencias
 
@@ -162,22 +162,22 @@ Código: `app/Http/Controllers/ComparisonController.php`, `app/Services/Property
 ### HU-011 Contacto con propietario o inmobiliaria desde la plataforma
 
 Pencil: `LDmgQ`, `XBZTu`, `M6Jzc`, `xk1uR`, `Yswy8`  
-Código: `app/Http/Controllers/ContactRequestController.php`, `app/Services/ContactRequestService.php`
+Código: `app/Http/Controllers/ContactRequestController.php`, `app/Services/ContactRequestService.php`, `app/Services/RequestPresenter.php`, `app/Notifications/ContactRequestReceived.php`, `app/Http/Controllers/Publisher/ReceivedContactController.php`, `app/Http/Controllers/Tenant/SentRequestsController.php`, `resources/js/components/requests/ContactDetailModal.tsx`, `resources/js/pages/Publisher/Contacts.tsx`, `resources/js/pages/Tenant/Contacts.tsx`
 
 | Criterio | Descripción | Estado | Tests |
 | --- | --- | --- | --- |
-| HU-011.CA1 | Envía la consulta y se notifica por correo | Parcial | — |
-| HU-011.CA2 | Guarda historial asociado a propiedad, interesado y publicador | Parcial | — |
-| HU-011.CA3 | Propiedad no disponible informa el estado | Parcial | — |
+| HU-011.CA1 | Envía la consulta y se notifica por correo | Hecho | 2 ok |
+| HU-011.CA2 | Guarda historial asociado a propiedad, interesado y publicador | Hecho | 2 ok |
+| HU-011.CA3 | Propiedad no disponible informa el estado | Hecho | 1 ok |
 
 ### HU-012 Solicitud de visita a la propiedad
 
 Pencil: `ssnYj`, `NDDzF`, `xoIUC`, `lrNzS`, `EaZXZ`  
-Código: `app/Http/Controllers/VisitRequestController.php`, `app/Services/VisitRequestService.php`
+Código: `app/Http/Controllers/VisitRequestController.php`, `app/Services/VisitRequestService.php`, `app/Models/VisitRequest.php`, `app/Casts/VisitComment.php`, `app/Notifications/VisitRequestReceived.php`, `app/Notifications/VisitRequestAnswered.php`, `app/Http/Controllers/Publisher/ReceivedVisitController.php`, `resources/js/components/requests/VisitDetailModal.tsx`, `resources/js/pages/Publisher/Visits.tsx`, `resources/js/pages/Tenant/Visits.tsx`
 
 | Criterio | Descripción | Estado | Tests |
 | --- | --- | --- | --- |
-| HU-012.CA1 | Envía la solicitud al propietario o inmobiliaria | Parcial | — |
-| HU-012.CA2 | Registra fecha o franja preferida y la envía | Parcial | — |
-| HU-012.CA3 | No permite duplicar una visita pendiente para la misma propiedad e interesado | Falta | — |
+| HU-012.CA1 | Envía la solicitud al propietario o inmobiliaria | Hecho | 2 ok |
+| HU-012.CA2 | Registra fecha o franja preferida y la envía | Hecho | 1 ok |
+| HU-012.CA3 | No permite duplicar una visita pendiente para la misma propiedad e interesado | Hecho | 6 ok |
 

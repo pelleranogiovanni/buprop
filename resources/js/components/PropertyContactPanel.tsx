@@ -84,7 +84,9 @@ export function PropertyContactPanel({ property, authUser = null, allowMessages 
     ? `${typeText} ${isAgency ? "verificada" : "verificado"}`
     : typeText
 
-  const handleContact = () => (authUser ? setContactOpen(true) : setAccessOpen(true))
+  // Consultas y visitas: sólo con cuenta de interesado (HU-011 y HU-012).
+  const notTenant = Boolean(authUser) && !canRequestVisit
+  const handleContact = () => (authUser && canRequestVisit ? setContactOpen(true) : setAccessOpen(true))
   const handleVisit = () => (authUser && canRequestVisit ? setVisitOpen(true) : setAccessOpen(true))
 
   const toggleCompare = () => {
@@ -161,7 +163,7 @@ export function PropertyContactPanel({ property, authUser = null, allowMessages 
         <button
           type="button"
           onClick={handleContact}
-          disabled={!allowMessages || !isAvailable}
+          disabled={!allowMessages || !isAvailable || notTenant}
           className="flex w-full items-center justify-center gap-2 rounded-[8px] bg-primary py-[13px] text-[15px] font-semibold text-white transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
         >
           <MessageCircle className="h-4 w-4" />
@@ -171,7 +173,7 @@ export function PropertyContactPanel({ property, authUser = null, allowMessages 
         <button
           type="button"
           onClick={handleVisit}
-          disabled={!isAvailable}
+          disabled={!isAvailable || notTenant}
           className="flex w-full items-center justify-center gap-2 rounded-[8px] border-[1.5px] border-primary bg-card py-[11px] text-[15px] font-semibold text-primary transition-colors hover:bg-primary-light disabled:cursor-not-allowed disabled:opacity-50"
         >
           <CalendarCheck className="h-4 w-4" />
@@ -198,13 +200,15 @@ export function PropertyContactPanel({ property, authUser = null, allowMessages 
       </div>
 
       <p className="text-[11px] leading-[17px] text-[#94A3B8]">
-        {isAvailable
+        {notTenant
+          ? "Las consultas y solicitudes de visita se envían con una cuenta de interesado."
+          : isAvailable
           ? "La consulta se enviará al propietario o inmobiliaria responsable de la publicación."
           : `Esta propiedad está ${availabilityLabel.toLowerCase()}: no admite consultas ni visitas por ahora.`}
       </p>
 
       {/* Modales */}
-      {authUser && (
+      {authUser && canRequestVisit && (
         <>
           <ContactRequestModal
             open={contactOpen}

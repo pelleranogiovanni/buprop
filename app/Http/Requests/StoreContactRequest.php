@@ -8,8 +8,8 @@ class StoreContactRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        // Cualquier usuario autenticado puede enviar una consulta.
-        return $this->user() !== null;
+        // HU-011: "como interesado". Sólo el rol interesado envía consultas.
+        return $this->user()?->hasRole('tenant') ?? false;
     }
 
     public function rules(): array

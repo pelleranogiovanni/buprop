@@ -2,10 +2,8 @@
 
 namespace App\Services;
 
-use App\Models\ContactRequest;
 use App\Models\Listing;
 use App\Models\User;
-use App\Models\VisitRequest;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
 /**
@@ -13,6 +11,11 @@ use Illuminate\Contracts\Pagination\LengthAwarePaginator;
  */
 class PublisherDashboardService
 {
+    public function __construct(
+        private readonly ContactRequestService $contacts,
+        private readonly VisitRequestService $visits,
+    ) {}
+
     public const STATUSES = [Listing::STATUS_IN_REVIEW, Listing::STATUS_PUBLISHED, Listing::STATUS_REJECTED];
 
     /**
@@ -35,8 +38,8 @@ class PublisherDashboardService
                 'status'    => $filters['status'] ?? '',
                 'operation' => $filters['operation'] ?? '',
             ],
-            'recentContacts' => $this->recentContacts($user),
-            'recentVisits'   => $this->recentVisits($user),
+            'recentContacts' => $this->contacts->recent($this->contacts->receivedQuery($user)),
+            'recentVisits'   => $this->visits->recent($this->visits->receivedQuery($user)),
         ];
     }
 
@@ -91,48 +94,5 @@ class PublisherDashboardService
                 'contacts_count'    => $listing->contact_requests_count,
                 'visits_count'      => $listing->visit_requests_count,
             ]);
-    }
-
-    /**
-     * @return array<int, array<string, mixed>>
-     */
-    private function recentContacts(User $user): array
-    {
-        return ContactRequest::with(['listing.property', 'requester'])
-            ->whereHas('listing', fn ($query) => $query->where('publisher_id', $user->id))
-            ->latest()
-            ->limit(3)
-            ->get()
-            ->map(fn (ContactRequest $contact) => [
-                'contact_id'     => $contact->contact_id,
-                'requester_name' => $contact->requester->name,
-                'property_title' => $contact->listing->property->title,
-                'message'        => $contact->message,
-                'status'         => $contact->status,
-                'created_at'     => $contact->created_at?->toIso8601String(),
-            ])
-            ->all();
-    }
-
-    /**
-     * @return array<int, array<string, mixed>>
-     */
-    private function recentVisits(User $user): array
-    {
-        return VisitRequest::with(['listing.property', 'requester'])
-            ->whereHas('listing', fn ($query) => $query->where('publisher_id', $user->id))
-            ->latest()
-            ->limit(3)
-            ->get()
-            ->map(fn (VisitRequest $visit) => [
-                'visit_id'            => $visit->visit_id,
-                'requester_name'      => $visit->requester->name,
-                'property_title'      => $visit->listing->property->title,
-                'preferred_date'      => $visit->preferred_date?->toDateString(),
-                'preferred_time_slot' => $visit->preferred_time_slot,
-                'preferred_time'      => $visit->preferred_time,
-                'status'              => $visit->status,
-            ])
-            ->all();
     }
 }

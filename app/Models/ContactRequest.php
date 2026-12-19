@@ -12,6 +12,13 @@ class ContactRequest extends Model
 {
     use HasFactory, HasUuids, SoftDeletes;
 
+    /** Estados del DER (Tabla 38). */
+    public const STATUS_SENT = 'sent';
+
+    public const STATUS_READ = 'read';
+
+    public const STATUS_CLOSED = 'closed';
+
     protected $table = 'contact_requests';
     protected $primaryKey = 'contact_id';
 
