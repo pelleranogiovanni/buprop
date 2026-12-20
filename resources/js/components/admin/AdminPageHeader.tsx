@@ -51,8 +51,8 @@ export function AdminTitle({ title, description, extra, actions }: { title: stri
 // Navegación entre las pantallas del administrador.
 export function AdminNav({ current }: { current: 'listings' | 'users' }) {
     const items = [
-        { key: 'listings', href: '/admin/publicaciones', label: 'Revisión de publicaciones', icon: ClipboardCheck },
-        { key: 'users', href: '/admin/usuarios', label: 'Usuarios y roles', icon: Users },
+        { key: 'listings', href: '/admin/listings', label: 'Revisión de publicaciones', icon: ClipboardCheck },
+        { key: 'users', href: '/admin/users', label: 'Usuarios y roles', icon: Users },
     ] as const
 
     return (

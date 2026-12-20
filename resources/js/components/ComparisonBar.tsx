@@ -63,7 +63,7 @@ export function ComparisonBar({ mode = "default" }: ComparisonBarProps) {
 
         {mode === "default" && (
           <Link
-            href="/comparador"
+            href="/compare"
             className="flex items-center gap-2 rounded-md bg-primary px-6 py-2.5 text-sm font-bold text-white transition-colors hover:bg-primary-hover"
           >
             <GitCompare className="h-3.5 w-3.5" />

@@ -21,7 +21,7 @@ export default function PublisherContacts({ contacts, filters, statuses }: Props
                 title="Consultas recibidas"
                 description="Consultas que recibiste en tus publicaciones."
                 parent={{ label: 'Panel de publicaciones', href: '/dashboard' }}
-                url="/panel/consultas"
+                url="/dashboard/contact-requests"
                 statuses={statuses}
                 status={filters.status}
                 page={contacts}

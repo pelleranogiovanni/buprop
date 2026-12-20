@@ -21,7 +21,7 @@ export default function TenantVisits({ visits, filters, statuses }: Props) {
                 title="Mis solicitudes de visita"
                 description="Visitas que solicitaste y su estado."
                 parent={{ label: 'Mi panel', href: '/dashboard' }}
-                url="/mis-visitas"
+                url="/my-visit-requests"
                 statuses={statuses}
                 status={filters.status}
                 page={visits}

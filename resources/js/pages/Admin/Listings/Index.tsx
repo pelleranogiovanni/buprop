@@ -52,7 +52,7 @@ export default function AdminListingsIndex({ stats, listings, filters }: Props) 
     const applyFilters = (changes: Partial<Filters>) => {
         const next = { ...filters, search, ...changes }
         const query = Object.fromEntries(Object.entries(next).filter(([, value]) => value !== ''))
-        router.get('/admin/publicaciones', query, { preserveState: true, preserveScroll: true, replace: true })
+        router.get('/admin/listings', query, { preserveState: true, preserveScroll: true, replace: true })
     }
 
     useEffect(() => {
@@ -147,7 +147,7 @@ export default function AdminListingsIndex({ stats, listings, filters }: Props) 
                                     type="button"
                                     onClick={() => {
                                         setSearch('')
-                                        router.get('/admin/publicaciones', {}, { preserveScroll: true, replace: true })
+                                        router.get('/admin/listings', {}, { preserveScroll: true, replace: true })
                                     }}
                                     className="ml-auto inline-flex h-10 items-center gap-2 rounded-[8px] border border-border px-4 text-[14px] text-[#334155] hover:bg-muted"
                                 >
@@ -203,14 +203,14 @@ export default function AdminListingsIndex({ stats, listings, filters }: Props) 
                                                 <td className="px-4 py-3">
                                                     {row.moderation_status === 'in_review' ? (
                                                         <Link
-                                                            href={`/admin/publicaciones/${row.listing_id}`}
+                                                            href={`/admin/listings/${row.listing_id}`}
                                                             className="inline-flex items-center gap-1.5 rounded-[6px] bg-primary px-3 py-1.5 text-[12px] font-semibold text-primary-foreground hover:bg-primary/90"
                                                         >
                                                             <Eye className="h-3.5 w-3.5" /> Revisar
                                                         </Link>
                                                     ) : (
                                                         <Link
-                                                            href={`/admin/publicaciones/${row.listing_id}`}
+                                                            href={`/admin/listings/${row.listing_id}`}
                                                             className="inline-flex rounded-[6px] border border-border bg-[#F1F5F9] px-3 py-1.5 text-[12px] font-medium text-[#334155] hover:bg-muted"
                                                         >
                                                             {row.moderation_status === 'rejected' ? 'Ver motivo' : 'Ver detalle'}
@@ -281,7 +281,7 @@ function EmptyState({ filtered }: { filtered: boolean }) {
                     : 'Cuando un propietario o inmobiliaria envíe una publicación a revisión, aparecerá en esta sección.'}
             </p>
             {filtered && (
-                <Link href="/admin/publicaciones" className="rounded-[8px] border border-border px-4 py-2 text-[14px] text-[#334155] hover:bg-muted">
+                <Link href="/admin/listings" className="rounded-[8px] border border-border px-4 py-2 text-[14px] text-[#334155] hover:bg-muted">
                     Ver todas las publicaciones
                 </Link>
             )}

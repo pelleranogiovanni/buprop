@@ -138,7 +138,7 @@ export default function PublisherDashboard({
                             </p>
                         </div>
                         <Link
-                            href="/publicar"
+                            href="/listings/create"
                             className="inline-flex items-center gap-2 rounded-[8px] bg-primary px-5 py-2.5 text-[14px] font-semibold text-primary-foreground hover:bg-primary/90"
                         >
                             <Plus className="h-4 w-4" />
@@ -291,7 +291,7 @@ export default function PublisherDashboard({
 
                     {/* Consultas recientes */}
                     <section className="flex flex-col gap-3">
-                        <SectionHeader title="Consultas recientes recibidas" href="/panel/consultas" />
+                        <SectionHeader title="Consultas recientes recibidas" href="/dashboard/contact-requests" />
                         {recentContacts.length === 0 ? (
                             <EmptyBox icon={Mail} text="Todavía no recibiste consultas en tus publicaciones." />
                         ) : (
@@ -303,7 +303,7 @@ export default function PublisherDashboard({
 
                     {/* Visitas recientes */}
                     <section className="flex flex-col gap-3">
-                        <SectionHeader title="Solicitudes de visita recibidas" href="/panel/visitas" />
+                        <SectionHeader title="Solicitudes de visita recibidas" href="/dashboard/visit-requests" />
                         {recentVisits.length === 0 ? (
                             <EmptyBox icon={CalendarDays} text="Todavía no recibiste solicitudes de visita." />
                         ) : (
@@ -340,7 +340,7 @@ function EmptyListings({ filtered }: { filtered: boolean }) {
             </p>
             {!filtered && (
                 <Link
-                    href="/publicar"
+                    href="/listings/create"
                     className="mt-1 inline-flex items-center gap-2 rounded-[8px] bg-primary px-4 py-2 text-[14px] font-semibold text-primary-foreground hover:bg-primary/90"
                 >
                     <Plus className="h-4 w-4" />

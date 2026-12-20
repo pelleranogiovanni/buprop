@@ -66,7 +66,7 @@ export function ComparisonPropertyCard({ property, onRemove }: ComparisonPropert
         </div>
 
         {/* Title */}
-        <Link href={`/propiedad/${property.listing_id}`}>
+        <Link href={`/properties/${property.listing_id}`}>
           <h4 className="line-clamp-2 text-sm font-semibold leading-snug text-foreground hover:text-primary transition-colors">
             {typeLabel} — {property.neighborhood_name ?? property.city_name}
           </h4>

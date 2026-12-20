@@ -71,10 +71,10 @@ export default function TenantDashboard({ firstName, preferences, recommended, c
     }
 
     const shortcuts = [
-        { icon: SlidersHorizontal, title: 'Mis preferencias', text: 'Revisá o actualizá los criterios que usás para buscar.', href: '/preferencias', action: 'Editar preferencias' },
+        { icon: SlidersHorizontal, title: 'Mis preferencias', text: 'Revisá o actualizá los criterios que usás para buscar.', href: '/preferences', action: 'Editar preferencias' },
         { icon: Search, title: 'Buscar propiedades', text: 'Explorá publicaciones disponibles en Villa Ángela.', href: '/properties', action: 'Ver propiedades' },
-        { icon: GitCompare, title: 'Comparar propiedades', text: 'Compará propiedades seleccionadas por precio, ubicación y características.', href: '/comparador', action: 'Ir a comparación' },
-        { icon: Mail, title: 'Mis consultas', text: 'Revisá las consultas enviadas a publicaciones.', href: '/mis-consultas', action: 'Ver consultas' },
+        { icon: GitCompare, title: 'Comparar propiedades', text: 'Compará propiedades seleccionadas por precio, ubicación y características.', href: '/compare', action: 'Ir a comparación' },
+        { icon: Mail, title: 'Mis consultas', text: 'Revisá las consultas enviadas a publicaciones.', href: '/my-contact-requests', action: 'Ver consultas' },
     ]
 
     return (
@@ -164,7 +164,7 @@ export default function TenantDashboard({ firstName, preferences, recommended, c
                         <div className="flex items-center justify-between gap-3">
                             <h2 className="text-[15px] font-semibold text-[#0F172A]">Tus preferencias de búsqueda</h2>
                             {preferences && (
-                                <Link href="/preferencias" className="inline-flex items-center gap-1.5 rounded-[6px] border border-border px-3 py-1.5 text-[12px] text-[#475569] hover:bg-muted">
+                                <Link href="/preferences" className="inline-flex items-center gap-1.5 rounded-[6px] border border-border px-3 py-1.5 text-[12px] text-[#475569] hover:bg-muted">
                                     <Pencil className="h-3.5 w-3.5" /> Editar preferencias
                                 </Link>
                             )}
@@ -183,7 +183,7 @@ export default function TenantDashboard({ firstName, preferences, recommended, c
                                 <p className="text-[13px] text-[#475569]">
                                     Todavía no cargaste preferencias de búsqueda. Cargar tus preferencias ayuda a mejorar futuras búsquedas y comparaciones.
                                 </p>
-                                <Link href="/preferencias" className="rounded-[6px] bg-primary px-4 py-2 text-[13px] font-semibold text-primary-foreground hover:bg-primary/90">
+                                <Link href="/preferences" className="rounded-[6px] bg-primary px-4 py-2 text-[13px] font-semibold text-primary-foreground hover:bg-primary/90">
                                     Cargar preferencias
                                 </Link>
                             </div>
@@ -249,7 +249,7 @@ export default function TenantDashboard({ firstName, preferences, recommended, c
                     <section id="consultas" className="flex flex-col gap-3">
                         <div className="flex items-center justify-between gap-3">
                             <h2 className="text-[17px] font-semibold text-[#0F172A]">Consultas recientes</h2>
-                            <Link href="/mis-consultas" className="text-[13px] text-primary hover:underline">Ver todas las consultas →</Link>
+                            <Link href="/my-contact-requests" className="text-[13px] text-primary hover:underline">Ver todas las consultas →</Link>
                         </div>
                         {contacts.length === 0 ? (
                             <Card className="p-5 text-[13px] text-[#475569]">
@@ -264,7 +264,7 @@ export default function TenantDashboard({ firstName, preferences, recommended, c
                     <section className="flex flex-col gap-3">
                         <div className="flex items-center justify-between gap-3">
                             <h2 className="text-[17px] font-semibold text-[#0F172A]">Solicitudes de visita</h2>
-                            <Link href="/mis-visitas" className="text-[13px] text-primary hover:underline">Ver todas las solicitudes →</Link>
+                            <Link href="/my-visit-requests" className="text-[13px] text-primary hover:underline">Ver todas las solicitudes →</Link>
                         </div>
                         {visits.length === 0 ? (
                             <Card className="p-5 text-[13px] text-[#475569]">

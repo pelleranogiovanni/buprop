@@ -35,7 +35,7 @@ export function ListingSubmittedModal({ title, onClose }: ListingSubmittedModalP
 
                 <div className="flex flex-col-reverse justify-center gap-3 sm:flex-row">
                     <Link
-                        href="/publicar"
+                        href="/listings/create"
                         className="rounded-[8px] border border-border px-4 py-2.5 text-[14px] font-medium text-[#0F172A] hover:bg-muted"
                     >
                         Crear otra publicación

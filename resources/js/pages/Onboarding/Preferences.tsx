@@ -101,7 +101,7 @@ export default function Preferences({ neighborhoods, preferences, isOnboarding, 
     }
 
     const handleSave = () => {
-        post("/preferencias")
+        post("/preferences")
     }
 
     const selectedNeighborhoodName = data.neighborhood_id

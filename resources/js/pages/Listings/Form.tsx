@@ -183,7 +183,7 @@ export default function ListingForm({ neighborhoods, options, publisher, listing
             post(`/listings/${listing.listing_id}`, { forceFormData: true, preserveScroll: true })
         } else {
             transform((form) => ({ ...form, cover_image_index: coverType === 'new' ? Number(coverValue) : 0 }))
-            post('/publicar', { forceFormData: true, preserveScroll: true })
+            post('/listings', { forceFormData: true, preserveScroll: true })
         }
     }
 

@@ -6,7 +6,7 @@ interface ComparisonPreferencesCardProps {
   editUrl?: string
 }
 
-export function ComparisonPreferencesCard({ chips, editUrl = "/preferencias" }: ComparisonPreferencesCardProps) {
+export function ComparisonPreferencesCard({ chips, editUrl = "/preferences" }: ComparisonPreferencesCardProps) {
   if (chips.length === 0) return null
 
   return (

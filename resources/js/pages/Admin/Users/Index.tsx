@@ -87,12 +87,12 @@ export default function AdminUsersIndex({ stats, users, filters, selectedUser }:
     const query = Object.fromEntries(Object.entries(filters).filter(([, value]) => value !== ''))
     const listUrl = (extra: Record<string, string> = {}) => {
         const params = new URLSearchParams({ ...query, ...extra }).toString()
-        return `/admin/usuarios${params ? `?${params}` : ''}`
+        return `/admin/users${params ? `?${params}` : ''}`
     }
 
     const applyFilters = (changes: Partial<Filters>) => {
         const next = { ...filters, search, ...changes }
-        router.get('/admin/usuarios', Object.fromEntries(Object.entries(next).filter(([, value]) => value !== '')), {
+        router.get('/admin/users', Object.fromEntries(Object.entries(next).filter(([, value]) => value !== '')), {
             preserveState: true,
             preserveScroll: true,
             replace: true,
@@ -167,7 +167,7 @@ export default function AdminUsersIndex({ stats, users, filters, selectedUser }:
                             <option value="active">Activos</option>
                             <option value="inactive">Desactivados</option>
                         </select>
-                        {hasFilters && <ClearButton onClick={() => { setSearch(''); router.get('/admin/usuarios', {}, { replace: true }) }} />}
+                        {hasFilters && <ClearButton onClick={() => { setSearch(''); router.get('/admin/users', {}, { replace: true }) }} />}
                     </div>
 
                     <section className="overflow-hidden rounded-[12px] border border-border bg-card">
@@ -181,7 +181,7 @@ export default function AdminUsersIndex({ stats, users, filters, selectedUser }:
                                 <span className="flex h-14 w-14 items-center justify-center rounded-full bg-[#EEF2FF] text-primary"><Users className="h-7 w-7" /></span>
                                 <h3 className="text-[17px] font-semibold text-[#0F172A]">No se encontraron usuarios</h3>
                                 <p className="text-[14px] text-[#475569]">Probá modificar los filtros o buscar por otro nombre o email.</p>
-                                {hasFilters && <ClearButton label="Limpiar filtros" onClick={() => { setSearch(''); router.get('/admin/usuarios', {}, { replace: true }) }} />}
+                                {hasFilters && <ClearButton label="Limpiar filtros" onClick={() => { setSearch(''); router.get('/admin/users', {}, { replace: true }) }} />}
                             </div>
                         ) : (
                             <div className="overflow-x-auto">
@@ -213,12 +213,12 @@ export default function AdminUsersIndex({ stats, users, filters, selectedUser }:
                                                 <td className="px-4 py-3 text-[#0F172A]">{user.listings_count ?? '—'}</td>
                                                 <td className="px-4 py-3">
                                                     <div className="flex gap-2">
-                                                        <Link href={`/admin/usuarios/${user.id}${listUrl().replace('/admin/usuarios', '')}`} preserveScroll preserveState className="rounded-[6px] bg-[#EEF2FF] px-3 py-1 text-[12px] font-medium text-primary hover:bg-[#E0E7FF]">
+                                                        <Link href={`/admin/users/${user.id}${listUrl().replace('/admin/users', '')}`} preserveScroll preserveState className="rounded-[6px] bg-[#EEF2FF] px-3 py-1 text-[12px] font-medium text-primary hover:bg-[#E0E7FF]">
                                                             Ver
                                                         </Link>
                                                         {user.id !== auth.user.id && (
                                                             <Link
-                                                                href={`/admin/usuarios/${user.id}${listUrl().replace('/admin/usuarios', '')}`}
+                                                                href={`/admin/users/${user.id}${listUrl().replace('/admin/users', '')}`}
                                                                 preserveScroll
                                                                 preserveState
                                                                 onSuccess={() => setModal('role')}
@@ -355,7 +355,7 @@ function ChangeRoleModal({ user, onClose, onDone }: { user: UserDetail; onClose:
     const needsAgencyData = form.data.role === 'agency' && !user.business_name
     const errors = form.errors as Record<string, string>
 
-    const submit = () => form.put(`/admin/usuarios/${user.id}/rol`, { preserveScroll: true, onSuccess: onDone })
+    const submit = () => form.put(`/admin/users/${user.id}/role`, { preserveScroll: true, onSuccess: onDone })
 
     return (
         <Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -421,7 +421,7 @@ function StatusModal({ user, onClose, onDone }: { user: UserDetail; onClose: () 
     const deactivating = user.is_active
     const errors = form.errors as Record<string, string>
 
-    const submit = () => form.put(`/admin/usuarios/${user.id}/estado`, { preserveScroll: true, onSuccess: onDone })
+    const submit = () => form.put(`/admin/users/${user.id}/status`, { preserveScroll: true, onSuccess: onDone })
 
     return (
         <Dialog open onOpenChange={(open) => !open && onClose()}>

@@ -18,7 +18,7 @@ export function ContactDetailModal({ contact, onClose, mode }: Props) {
 
     const markRead = () => {
         if (!contact) return
-        router.post(`/panel/consultas/${contact.contact_id}/revisada`, {}, {
+        router.post(`/dashboard/contact-requests/${contact.contact_id}/read`, {}, {
             preserveScroll: true,
             onStart: () => setProcessing(true),
             onFinish: () => setProcessing(false),
