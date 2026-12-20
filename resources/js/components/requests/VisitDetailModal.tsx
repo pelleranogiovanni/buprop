@@ -28,9 +28,9 @@ export function VisitDetailModal({ visit, onClose, mode }: Props) {
         onClose()
     }
 
-    const post = (action: 'confirmar' | 'realizada') => {
+    const post = (action: 'confirm' | 'done') => {
         if (!visit) return
-        router.post(`/panel/visitas/${visit.visit_id}/${action}`, {}, {
+        router.post(`/dashboard/visit-requests/${visit.visit_id}/${action}`, {}, {
             preserveScroll: true,
             onStart: () => setProcessing(true),
             onFinish: () => setProcessing(false),
@@ -40,7 +40,7 @@ export function VisitDetailModal({ visit, onClose, mode }: Props) {
 
     const reject = () => {
         if (!visit) return
-        rejectForm.post(`/panel/visitas/${visit.visit_id}/rechazar`, {
+        rejectForm.post(`/dashboard/visit-requests/${visit.visit_id}/reject`, {
             preserveScroll: true,
             onSuccess: () => {
                 rejectForm.reset()
@@ -135,7 +135,7 @@ export function VisitDetailModal({ visit, onClose, mode }: Props) {
                                 </button>
                             )}
                             {mode === 'publisher' && visit.can_mark_done && (
-                                <button type="button" disabled={processing} onClick={() => post('realizada')} className="inline-flex items-center gap-2 rounded-[8px] bg-primary px-4 py-2 text-[14px] font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-60">
+                                <button type="button" disabled={processing} onClick={() => post('done')} className="inline-flex items-center gap-2 rounded-[8px] bg-primary px-4 py-2 text-[14px] font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-60">
                                     <Check className="h-4 w-4" /> Marcar como realizada
                                 </button>
                             )}
@@ -166,7 +166,7 @@ export function VisitDetailModal({ visit, onClose, mode }: Props) {
                         <p className="text-[12px] text-[#64748B]">Le vamos a avisar al interesado por correo.</p>
                         <div className="flex justify-end gap-3">
                             <SecondaryButton onClick={() => setStep('detail')}>Cancelar</SecondaryButton>
-                            <button type="button" disabled={processing} onClick={() => post('confirmar')} className="inline-flex items-center gap-2 rounded-[8px] bg-primary px-4 py-2 text-[14px] font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-60">
+                            <button type="button" disabled={processing} onClick={() => post('confirm')} className="inline-flex items-center gap-2 rounded-[8px] bg-primary px-4 py-2 text-[14px] font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-60">
                                 <Check className="h-4 w-4" /> Confirmar visita
                             </button>
                         </div>

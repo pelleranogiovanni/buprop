@@ -7,7 +7,7 @@ import { useState } from "react"
 const navItems = [
     { href: "/", label: "Inicio" },
     { href: "/properties", label: "Propiedades" },
-    { href: "/publicar", label: "Publicar propiedad" },
+    { href: "/listings/create", label: "Publicar propiedad" },
 ]
 
 export function PublicHeader() {

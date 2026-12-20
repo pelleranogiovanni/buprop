@@ -69,7 +69,7 @@ function validListingPayload(string $neighborhoodId, array $overrides = []): arr
 function publishListing($test, User $user, array $overrides = []): Listing
 {
     $response = $test->actingAs($user)
-        ->post('/publicar', validListingPayload($test->neighborhood->neighborhood_id, $overrides))
+        ->post('/listings', validListingPayload($test->neighborhood->neighborhood_id, $overrides))
         ->assertSessionHasNoErrors();
 
     return Listing::with('property.images')->findOrFail($response->getSession()->get('submittedListing')['listing_id']);
@@ -79,7 +79,7 @@ it('HU-004.CA1 guarda la publicación en revisión y muestra la confirmación en
     $owner = publisherUser();
 
     $this->actingAs($owner)
-        ->post('/publicar', validListingPayload($this->neighborhood->neighborhood_id))
+        ->post('/listings', validListingPayload($this->neighborhood->neighborhood_id))
         ->assertRedirect(route('dashboard'))
         ->assertSessionHasNoErrors()
         ->assertSessionHas('submittedListing.title', 'Casa en alquiler con patio');
@@ -100,7 +100,7 @@ it('HU-004.CA1 guarda la publicación en revisión y muestra la confirmación en
 
 it('HU-004.CA2 indica los campos obligatorios faltantes', function () {
     $this->actingAs(publisherUser('agency'))
-        ->post('/publicar', validListingPayload($this->neighborhood->neighborhood_id, [
+        ->post('/listings', validListingPayload($this->neighborhood->neighborhood_id, [
             'title' => '', 'description' => '', 'price' => '', 'neighborhood_id' => '', 'payment_method' => '', 'images' => [],
         ]))
         ->assertSessionHasErrors([
@@ -117,7 +117,7 @@ it('HU-004.CA2 indica los campos obligatorios faltantes', function () {
 
 it('HU-004.CA3 rechaza fotos con formato inválido o de más de 5 MB', function () {
     $this->actingAs(publisherUser())
-        ->post('/publicar', validListingPayload($this->neighborhood->neighborhood_id, [
+        ->post('/listings', validListingPayload($this->neighborhood->neighborhood_id, [
             'images' => [
                 UploadedFile::fake()->create('plano.pdf', 100, 'application/pdf'),
                 UploadedFile::fake()->image('enorme.jpg')->size(5121),
@@ -140,7 +140,7 @@ it('HU-004.CA3 acepta hasta 5 fotos JPG o PNG de hasta 5 MB y rechaza la sexta',
         ->all();
 
     $this->actingAs($owner)
-        ->post('/publicar', validListingPayload($this->neighborhood->neighborhood_id, ['images' => $images(6)]))
+        ->post('/listings', validListingPayload($this->neighborhood->neighborhood_id, ['images' => $images(6)]))
         ->assertSessionHasErrors(['images' => 'Podés subir hasta 5 imágenes.']);
 
     $listing = publishListing($this, $owner, ['images' => $images(5), 'cover_image_index' => 2]);
@@ -167,7 +167,7 @@ it('HU-004.CA4 guarda los requisitos para avanzar y los muestra en el detalle', 
         ->assertInertia(fn (Assert $page) => $page
             ->where('property.requirements_list', ['Recibo de sueldo', 'Garantía o garante', 'Mes de adelanto', 'Referencias del último alquiler']));
 
-    $this->post('/publicar', validListingPayload($this->neighborhood->neighborhood_id, ['required_documents' => ['pasaporte']]))
+    $this->post('/listings', validListingPayload($this->neighborhood->neighborhood_id, ['required_documents' => ['pasaporte']]))
         ->assertSessionHasErrors('required_documents.0');
 });
 
@@ -182,7 +182,7 @@ it('HU-004.CA5 guarda las condiciones de mascotas, grupo familiar, pago, servici
         ->and($listing->conditionsText())->toContain('Forma de pago: Transferencia')
         ->and($listing->conditionsText())->toContain('Servicios: parcialmente incluidos');
 
-    $this->post('/publicar', validListingPayload($this->neighborhood->neighborhood_id, [
+    $this->post('/listings', validListingPayload($this->neighborhood->neighborhood_id, [
         'allows_pets' => null, 'services_included' => 'a veces', 'allowed_use' => 'industrial',
     ]))->assertSessionHasErrors(['allows_pets', 'services_included', 'allowed_use']);
 });
@@ -198,7 +198,7 @@ it('HU-004.CA6 guarda la disponibilidad con fecha opcional', function () {
     $withoutDate = publishListing($this, $owner, ['availability_status' => 'unavailable', 'available_from' => '']);
     expect($withoutDate->available_from)->toBeNull();
 
-    $this->post('/publicar', validListingPayload($this->neighborhood->neighborhood_id, ['availability_status' => 'rented']))
+    $this->post('/listings', validListingPayload($this->neighborhood->neighborhood_id, ['availability_status' => 'rented']))
         ->assertSessionHasErrors('availability_status');
 });
 
@@ -214,7 +214,7 @@ it('HU-004.CA7 guarda la ubicación con barrio, dirección y enlace de mapa opci
     $withoutMap = publishListing($this, $owner, ['map_url' => '', 'latitude' => '', 'longitude' => '']);
     expect($withoutMap->property->map_url)->toBeNull();
 
-    $this->post('/publicar', validListingPayload($this->neighborhood->neighborhood_id, ['map_url' => 'no es un link', 'address' => '']))
+    $this->post('/listings', validListingPayload($this->neighborhood->neighborhood_id, ['map_url' => 'no es un link', 'address' => '']))
         ->assertSessionHasErrors(['map_url', 'address']);
 });
 
@@ -349,7 +349,7 @@ it('HU-004.CA9 sólo las publicaciones aprobadas son visibles en el listado y el
 
 it('impide publicar a un interesado', function () {
     $this->actingAs(publisherUser('tenant'))
-        ->post('/publicar', validListingPayload($this->neighborhood->neighborhood_id))
+        ->post('/listings', validListingPayload($this->neighborhood->neighborhood_id))
         ->assertForbidden();
 
     expect(Listing::count())->toBe(0);

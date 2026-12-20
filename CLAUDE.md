@@ -40,7 +40,7 @@ Estas diferencias existen hoy. No renombrar en masa sin acordarlo; aplicar las r
 - La entidad publicación es `Listing` (tabla `listings`, PK `listing_id`), no `Publication`. La propiedad es `Property` (PK `property_id`, dueño `owner_id`; publicador `publisher_id`).
 - Las entidades de dominio usan UUID como PK con nombre propio (`property_id`, `listing_id`, `city_id`), no `id`.
 - `users.is_active` es el booleano de cuenta activa.
-- Rutas en español heredadas: `/publicar`, `/preferencias`, `/registrarse`, `/comparador`. Las nuevas van en inglés.
+- Todas las rutas (URLs) van en inglés, plural y kebab-case (ej. `/listings/create`, `/preferences`, `/compare`, `/admin/listings`, `/dashboard/visit-requests`). Los textos visibles siguen en español.
 - `DashboardController` todavía usa `DB::table` y chequeos `hasRole` manuales; se migra en los módulos de publicaciones y moderación.
 - Componentes sin uso: `NaturalSearchBar`, `PropertyFilters`, `PropertyCardSelected`, `pages/welcome.tsx`.
 

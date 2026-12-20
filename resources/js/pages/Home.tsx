@@ -259,7 +259,7 @@ export default function Home({ featuredListings, neighborhoods, auth }: HomeProp
               </div>
               <div className="flex flex-col items-center gap-3">
                 <Link
-                  href="/publicar"
+                  href="/listings/create"
                   className="flex items-center gap-2 rounded-lg bg-primary px-7 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-primary-hover"
                 >
                   <Plus className="h-4 w-4" />

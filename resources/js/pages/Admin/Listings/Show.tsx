@@ -81,13 +81,13 @@ export default function AdminListingShow({ listing, options }: { listing: Review
     const publisherLabel = listing.publisher.type === 'agency' ? 'Inmobiliaria' : 'Propietario particular'
 
     const approve = () =>
-        approveForm.post(`/admin/publicaciones/${listing.listing_id}/aprobar`, {
+        approveForm.post(`/admin/listings/${listing.listing_id}/approve`, {
             preserveScroll: true,
             onSuccess: () => setModal(null),
         })
 
     const reject = () =>
-        rejectForm.post(`/admin/publicaciones/${listing.listing_id}/rechazar`, {
+        rejectForm.post(`/admin/listings/${listing.listing_id}/reject`, {
             preserveScroll: true,
             onSuccess: () => {
                 setModal(null)
@@ -96,7 +96,7 @@ export default function AdminListingShow({ listing, options }: { listing: Review
         })
 
     const suspend = () =>
-        suspendForm.post(`/admin/publicaciones/${listing.listing_id}/suspender`, {
+        suspendForm.post(`/admin/listings/${listing.listing_id}/suspend`, {
             preserveScroll: true,
             onSuccess: () => {
                 setModal(null)
@@ -117,7 +117,7 @@ export default function AdminListingShow({ listing, options }: { listing: Review
                 <AdminBreadcrumb
                     items={[
                         { label: 'Administración' },
-                        { label: 'Revisión de publicaciones', href: '/admin/publicaciones' },
+                        { label: 'Revisión de publicaciones', href: '/admin/listings' },
                         { label: listing.title },
                     ]}
                 />
@@ -128,7 +128,7 @@ export default function AdminListingShow({ listing, options }: { listing: Review
                         description="Revisá la información cargada antes de aprobar o rechazar la publicación."
                         extra={<ModerationStatusBadge status={listing.moderation_status} />}
                         actions={
-                            <Link href="/admin/publicaciones" className="inline-flex items-center gap-2 rounded-[8px] border border-border bg-card px-4 py-2 text-[14px] text-[#334155] hover:bg-muted">
+                            <Link href="/admin/listings" className="inline-flex items-center gap-2 rounded-[8px] border border-border bg-card px-4 py-2 text-[14px] text-[#334155] hover:bg-muted">
                                 <ArrowLeft className="h-4 w-4" /> Volver al panel de revisión
                             </Link>
                         }
@@ -409,7 +409,7 @@ export default function AdminListingShow({ listing, options }: { listing: Review
                     <DialogDescription className="text-[14px] text-[#475569]">
                         {resultDescriptions[result ?? ''] ?? ''}
                     </DialogDescription>
-                    <Link href="/admin/publicaciones" className="mx-auto rounded-[8px] bg-primary px-5 py-2.5 text-[14px] font-semibold text-primary-foreground hover:bg-primary/90">
+                    <Link href="/admin/listings" className="mx-auto rounded-[8px] bg-primary px-5 py-2.5 text-[14px] font-semibold text-primary-foreground hover:bg-primary/90">
                         Volver al panel de revisión
                     </Link>
                 </DialogContent>

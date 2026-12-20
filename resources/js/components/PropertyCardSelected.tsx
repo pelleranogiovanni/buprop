@@ -67,7 +67,7 @@ export function PropertyCardSelected({ property, onRemove }: PropertyCardSelecte
 
       {/* Content */}
       <div className="flex flex-col gap-2 p-3">
-        <Link href={`/propiedad/${property.listing_id}`}>
+        <Link href={`/properties/${property.listing_id}`}>
           <h4 className="text-sm font-semibold leading-snug text-foreground hover:text-primary transition-colors line-clamp-2">
             {typeLabel} en {property.neighborhood_name || property.city_name}
           </h4>

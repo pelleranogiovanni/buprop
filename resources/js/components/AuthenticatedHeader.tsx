@@ -27,7 +27,7 @@ interface AuthenticatedHeaderProps {
 const navItems = [
     { href: "/", label: "Inicio" },
     { href: "/properties", label: "Propiedades" },
-    { href: "/publicar", label: "Publicar propiedad" },
+    { href: "/listings/create", label: "Publicar propiedad" },
 ]
 
 export function AuthenticatedHeader({ user }: AuthenticatedHeaderProps) {
@@ -87,7 +87,7 @@ export function AuthenticatedHeader({ user }: AuthenticatedHeaderProps) {
                             </DropdownMenuItem>
                             {user.roles?.some(role => role.name === "tenant") && (
                                 <DropdownMenuItem asChild>
-                                    <Link href="/preferencias">
+                                    <Link href="/preferences">
                                         <SlidersHorizontal className="size-4" />
                                         Mis preferencias
                                     </Link>

@@ -21,7 +21,7 @@ export default function TenantContacts({ contacts, filters, statuses }: Props) {
                 title="Mis consultas"
                 description="Consultas que enviaste a propietarios e inmobiliarias."
                 parent={{ label: 'Mi panel', href: '/dashboard' }}
-                url="/mis-consultas"
+                url="/my-contact-requests"
                 statuses={statuses}
                 status={filters.status}
                 page={contacts}

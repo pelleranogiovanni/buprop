@@ -3,7 +3,7 @@ import { Link } from "@inertiajs/react"
 const footerLinks = [
     { href: "/", label: "Inicio" },
     { href: "/properties", label: "Propiedades" },
-    { href: "/publicar", label: "Publicar propiedad" },
+    { href: "/listings/create", label: "Publicar propiedad" },
     { href: "/contacto", label: "Contacto" },
 ]
 

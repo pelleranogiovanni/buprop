@@ -21,7 +21,7 @@ export default function PublisherVisits({ visits, filters, statuses }: Props) {
                 title="Solicitudes de visita recibidas"
                 description="Solicitudes de visita a tus publicaciones. Confirmalas, rechazalas o marcalas como realizadas."
                 parent={{ label: 'Panel de publicaciones', href: '/dashboard' }}
-                url="/panel/visitas"
+                url="/dashboard/visit-requests"
                 statuses={statuses}
                 status={filters.status}
                 page={visits}
