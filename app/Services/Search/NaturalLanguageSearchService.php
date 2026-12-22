@@ -102,9 +102,9 @@ class NaturalLanguageSearchService
             }
 
             $raw = $response->json('response');
-            $decoded = is_array($raw) ? $raw : json_decode((string) $raw, true);
+            $decoded = Ollama::decodeJson($raw);
 
-            if (! is_array($decoded)) {
+            if ($decoded === null) {
                 Log::warning('Ollama natural language search returned an invalid answer: '.Str::limit((string) json_encode($raw), 300));
 
                 return null;

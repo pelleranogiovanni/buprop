@@ -461,6 +461,35 @@ it('HU-008.CA2 funciona con un Ollama local sin API key', function () {
     Http::assertSent(fn ($request) => ! $request->hasHeader('Authorization'));
 });
 
+it('HU-008.CA2 interpreta la respuesta de Ollama Cloud envuelta en un bloque markdown', function () {
+    config(['services.ollama.key' => 'test-key', 'services.ollama.url' => 'https://ollama.test/api/generate']);
+    // Respuesta real tomada del log de producción (22/12/2026).
+    Http::fake(['ollama.test/*' => Http::response([
+        'response' => "```json\n{\n  \"operation_type\": \"rent\",\n  \"property_type\": \"apartment\",\n  \"max_price\": 100000,\n  \"features\": [\"patio\", \"garage\"]\n}\n```",
+    ])]);
+
+    // "rent" sólo lo aporta la IA: las reglas no lo detectan en esta frase.
+    $this->get(route('properties.index', ['q' => 'dpto de dos propiedades con patio y cochera, maximo 100 mil pesos mensual']))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('interpretation.source', 'ai')
+            ->where('filters.operation_type', 'rent')
+            ->where('filters.property_type', 'apartment')
+            ->where('filters.max_price', 100000)
+            ->where('filters.features', ['patio', 'garage']));
+});
+
+it('HU-008.CA2 decodifica el JSON de la IA aunque venga con texto alrededor', function (mixed $raw, ?array $expected) {
+    expect(\App\Support\Ollama::decodeJson($raw))->toBe($expected);
+})->with([
+    'JSON limpio' => ['{"rooms": 2}', ['rooms' => 2]],
+    'bloque markdown' => ["```json\n{\"rooms\": 2}\n```", ['rooms' => 2]],
+    'texto alrededor' => ["Estos son los criterios:\n```\n{\"rooms\": 2}\n```\nEspero que sirva.", ['rooms' => 2]],
+    'ya decodificado' => [['rooms' => 2], ['rooms' => 2]],
+    'sin JSON' => ['No pude interpretar la frase.', null],
+    'JSON cortado' => ["```json\n{\"rooms\": 2", null],
+    'sin respuesta' => [null, null],
+]);
+
 it('HU-008.CA2 si Ollama falla usa las reglas de interpretación', function () {
     config(['services.ollama.key' => 'test-key', 'services.ollama.url' => 'https://ollama.test/api/generate']);
     Http::fake(['ollama.test/*' => Http::response('error', 500)]);
