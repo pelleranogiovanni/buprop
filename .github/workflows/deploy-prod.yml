@@ -1,0 +1,93 @@
+name: Deploy a producción
+
+# - A mano: Actions > Deploy a producción > Run workflow.
+#   Con "version" (sha-<commit>) vuelve a una imagen ya publicada, sin compilar.
+# - Con cada push a main, sólo si la variable del repo DEPLOY_ENABLED vale "true".
+# Guía: docs/despliegue.md
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Versión ya publicada (sha-...). Vacío: compila y despliega main.'
+        required: false
+        default: ''
+
+concurrency:
+  group: buprop-prod
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    if: github.ref == 'refs/heads/main' && ((github.event_name == 'push' && vars.DEPLOY_ENABLED == 'true') || (github.event_name == 'workflow_dispatch' && inputs.version == ''))
+    uses: ./.github/workflows/tests.yml
+
+  build:
+    needs: tests
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile.prod
+          push: true
+          tags: ghcr.io/${{ github.repository }}:sha-${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  deploy:
+    needs: build
+    # Al volver a una versión publicada, tests y build se saltean.
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && (needs.build.result == 'success' || (github.event_name == 'workflow_dispatch' && inputs.version != '')) }}
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: read
+      packages: read
+    env:
+      VERSION: ${{ inputs.version || format('sha-{0}', github.sha) }}
+      VPS: ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}
+      DIR: /var/www/html/buprop
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validar la versión
+        run: '[[ "$VERSION" =~ ^sha-[0-9a-f]{40}$ ]]'
+
+      - name: Preparar SSH
+        env:
+          SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 ~/.ssh
+          (umask 077; printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy)
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      - name: Copiar compose y scripts
+        run: |
+          scp -i ~/.ssh/id_deploy -o BatchMode=yes \
+            deploy/docker-compose.yml deploy/release.sh deploy/backup.sh "$VPS:$DIR/"
+
+      - name: Desplegar
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          printf '%s\n' "$GHCR_TOKEN" | ssh -i ~/.ssh/id_deploy -o BatchMode=yes "$VPS" \
+            "bash $DIR/release.sh ghcr.io/${{ github.repository }}:$VERSION ${{ github.actor }}"
+
+      - name: Verificar desde afuera
+        run: curl -fsS --retry 5 --retry-delay 5 --retry-all-errors -o /dev/null https://buprop.velto.ar/up
