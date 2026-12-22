@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Head, Link, router, usePage } from '@inertiajs/react'
-import { AlertTriangle, ArrowLeft, Scale, Sparkles } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, Scale, SlidersHorizontal, Sparkles, Trash2 } from 'lucide-react'
 import { PublicHeader } from '@/components/PublicHeader'
 import { AuthenticatedHeader } from '@/components/AuthenticatedHeader'
 import { PublicFooter } from '@/components/PublicFooter'
@@ -8,6 +8,7 @@ import { ComparisonPropertyCard } from '@/components/ComparisonPropertyCard'
 import { ComparisonTable, type ComparedProperty, type FitRow } from '@/components/ComparisonTable'
 import { ComparisonBar } from '@/components/ComparisonBar'
 import { ComparisonPreferencesCard } from '@/components/ComparisonPreferencesCard'
+import { ComparisonPreferencesCta, type PreferencesCtaVariant } from '@/components/ComparisonPreferencesCta'
 import { ComparisonAiAnalysis, type AiAnalysis } from '@/components/ComparisonAiAnalysis'
 import { Button } from '@/components/ui/button'
 import { useCompare } from '@/contexts/CompareContext'
@@ -73,6 +74,13 @@ export default function Compare() {
   const [loading, setLoading] = useState(false)
 
   const showAi = aiEnabled && properties.length >= 2
+
+  // Sin preferencias: visitante o interesado sin preferencias ven la invitación a
+  // cargarlas (Pencil "Comparación de propiedades"); otros roles, sólo la comparación.
+  const isTenant = auth?.user?.roles?.some(role => role.name === 'tenant') ?? false
+  const ctaVariant: PreferencesCtaVariant | null = aiEnabled
+    ? null
+    : !auth?.user ? 'guest' : isTenant ? 'tenant' : null
   const idsKey = properties.map(p => p.listing_id).sort().join(',')
 
   useEffect(() => {
@@ -224,6 +232,34 @@ export default function Compare() {
           ) : (
             <div className="rounded-lg border border-dashed border-border bg-card px-6 py-10 text-center text-sm text-muted-foreground">
               Agregá al menos 2 propiedades para ver la comparación completa.
+            </div>
+          )}
+
+          {/* Sin preferencias cargadas (Fig. 16) */}
+          {ctaVariant && <ComparisonPreferencesCta variant={ctaVariant} />}
+
+          {!aiEnabled && (
+            <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-6">
+              <div className="flex flex-wrap items-center gap-3">
+                <Button variant="outline" asChild>
+                  <Link href="/properties">
+                    <ArrowLeft className="mr-1.5 h-4 w-4" />
+                    Volver a resultados
+                  </Link>
+                </Button>
+                <Button variant="outline" onClick={clearCompare}>
+                  <Trash2 className="mr-1.5 h-4 w-4" />
+                  Limpiar comparación
+                </Button>
+              </div>
+              {ctaVariant && (
+                <Button asChild>
+                  <Link href={ctaVariant === 'guest' ? '/register' : '/preferences'}>
+                    <SlidersHorizontal className="mr-1.5 h-4 w-4" />
+                    {ctaVariant === 'guest' ? 'Crear cuenta y cargar preferencias' : 'Cargar preferencias'}
+                  </Link>
+                </Button>
+              )}
             </div>
           )}
 
