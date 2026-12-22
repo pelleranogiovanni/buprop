@@ -2,7 +2,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Link } from "@inertiajs/react"
 import { MapPin, Bed, Bath, Maximize2, GitCompare, Check, Sparkles } from "lucide-react"
-import { useCompare } from "@/contexts/CompareContext"
+import { COMPARE_LIMIT_MESSAGE, MAX_COMPARE, useCompare } from "@/contexts/CompareContext"
 import { cn } from "@/lib/utils"
 
 interface Property {
@@ -55,7 +55,7 @@ export function PropertyCard({ property, status = 'active', showCompare = false 
 
   const typeLabel = propertyTypeLabels[property.property_type] ?? property.property_type
   const inCompare = isInCompare(property.listing_id)
-  const canAdd = compareList.length < 3
+  const canAdd = compareList.length < MAX_COMPARE
 
   return (
     <div
@@ -154,7 +154,8 @@ export function PropertyCard({ property, status = 'active', showCompare = false 
           <button
             type="button"
             onClick={() => inCompare ? removeFromCompare(property.listing_id) : addToCompare(property)}
-            disabled={!inCompare && !canAdd}
+            aria-disabled={!inCompare && !canAdd}
+            title={!inCompare && !canAdd ? COMPARE_LIMIT_MESSAGE : undefined}
             className={cn(
               'flex w-full items-center justify-center gap-1.5 rounded-lg border py-2 text-xs font-medium transition-colors',
               inCompare
@@ -172,7 +173,7 @@ export function PropertyCard({ property, status = 'active', showCompare = false 
             ) : (
               <>
                 <GitCompare className="h-3 w-3" />
-                Agregar a comparación
+                {canAdd ? 'Agregar a comparación' : 'Máximo 3 propiedades'}
               </>
             )}
           </button>

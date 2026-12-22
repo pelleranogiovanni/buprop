@@ -633,3 +633,76 @@ it('HU-008.CA2 lo que detectan las reglas corrige lo que interpreta mal la IA', 
             ->where('filters.bedrooms', 2)
             ->where('filters.max_price', 200000));
 });
+
+it('HU-010.CA1 muestra hasta 3 propiedades seleccionadas en una misma vista, en el orden elegido', function () {
+    $a = searchListing([], ['title' => 'Casa A']);
+    $b = searchListing([], ['title' => 'Casa B']);
+    $c = searchListing([], ['title' => 'Casa C']);
+
+    $this->get(route('compare', ['ids' => "{$c->listing_id},{$a->listing_id},{$b->listing_id}"]))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('Compare')
+            ->where('maxProperties', 3)
+            ->where('limitMessage', null)
+            ->has('properties', 3)
+            ->where('properties.0.title', 'Casa C')
+            ->where('properties.1.title', 'Casa A')
+            ->where('properties.2.title', 'Casa B'));
+});
+
+it('HU-010.CA1 el comparador no muestra publicaciones que no están aprobadas', function () {
+    $published = searchListing([], ['title' => 'Aprobada']);
+    $inReview = searchListing(['moderation_status' => Listing::STATUS_IN_REVIEW, 'published_at' => null]);
+
+    $this->get(route('compare', ['ids' => "{$published->listing_id},{$inReview->listing_id}"]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('properties', 1)
+            ->where('properties.0.title', 'Aprobada'));
+});
+
+it('HU-010.CA2 presenta precio, ubicación, dimensiones, ambientes, dormitorios, baños, requisitos, condiciones y disponibilidad', function () {
+    $a = searchListing([
+        'price'               => 350000,
+        'availability_status' => 'reserved',
+        'requirements'        => ['documents' => ['payslip', 'guarantor'], 'other' => null],
+        'conditions'          => ['payment_method' => 'transfer', 'services_included' => null, 'allowed_use' => null, 'availability_notes' => null, 'notes' => null],
+    ], ['title' => 'Casa completa', 'address' => 'San Martín 123', 'rooms' => 4, 'bedrooms' => 3, 'bathrooms' => 2, 'covered_m2' => 120, 'total_m2' => 300]);
+    $b = searchListing();
+
+    $this->get(route('compare', ['ids' => "{$a->listing_id},{$b->listing_id}"]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('properties.0.price', fn ($price) => (float) $price === 350000.0)
+            ->where('properties.0.currency', 'ARS')
+            ->where('properties.0.address', 'San Martín 123')
+            ->where('properties.0.city_name', 'Villa Ángela')
+            ->where('properties.0.neighborhood_name', 'Centro')
+            ->where('properties.0.covered_m2', fn ($m2) => (float) $m2 === 120.0)
+            ->where('properties.0.total_m2', fn ($m2) => (float) $m2 === 300.0)
+            ->where('properties.0.rooms', 4)
+            ->where('properties.0.bedrooms', 3)
+            ->where('properties.0.bathrooms', 2)
+            ->where('properties.0.requirements', 'Recibo de sueldo, Garantía o garante')
+            ->where('properties.0.conditions', 'Forma de pago: Transferencia')
+            ->where('properties.0.availability_status', 'reserved')
+            ->where('properties.0.availability_label', 'Reservada'));
+});
+
+it('HU-010.CA4 al pedir más de 3 propiedades muestra el mensaje de límite máximo y compara sólo 3', function () {
+    $ids = collect(range(1, 4))->map(fn () => searchListing()->listing_id)->implode(',');
+
+    $this->get(route('compare', ['ids' => $ids]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('properties', 3)
+            ->where('limitMessage', \App\Services\PropertyComparisonService::LIMIT_MESSAGE));
+});
+
+it('HU-010.CA4 el análisis asistido rechaza más de 3 propiedades', function () {
+    $tenant = tenantWithPreferences();
+    $ids = collect(range(1, 4))->map(fn () => searchListing()->listing_id)->all();
+
+    $this->actingAs($tenant)
+        ->postJson(route('comparisons.analyze'), ['listing_ids' => $ids])
+        ->assertStatus(422)
+        ->assertJsonValidationErrors('listing_ids');
+});

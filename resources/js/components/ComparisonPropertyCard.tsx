@@ -10,8 +10,8 @@ interface Property {
   property_type: string
   address: string
   city_name: string
-  neighborhood_name?: string
-  cover_image?: string
+  neighborhood_name?: string | null
+  cover_image?: string | null
 }
 
 interface ComparisonPropertyCardProps {

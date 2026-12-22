@@ -7,6 +7,7 @@ use App\Models\Listing;
 use App\Services\ComparisonAiService;
 use App\Services\PropertyComparisonService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -17,9 +18,12 @@ class ComparisonController extends Controller
         private readonly ComparisonAiService $aiService,
     ) {}
 
-    public function index(): Response
+    public function index(Request $request): Response
     {
-        $user = auth()->user();
+        $ids = $this->comparisonService->normalizeIds($request->query('ids', []));
+        $limitReached = count($ids) > PropertyComparisonService::MAX_PROPERTIES;
+
+        $user = $request->user();
         $preference = $user?->hasRole('tenant')
             ? $user->searchPreference()->with(['city', 'neighborhood'])->first()
             : null;
@@ -27,6 +31,9 @@ class ComparisonController extends Controller
         $aiEnabled = $preference !== null;
 
         return Inertia::render('Compare', [
+            'properties' => $this->comparisonService->compare($ids),
+            'maxProperties' => PropertyComparisonService::MAX_PROPERTIES,
+            'limitMessage' => $limitReached ? PropertyComparisonService::LIMIT_MESSAGE : null,
             'aiEnabled' => $aiEnabled,
             'preferences' => $aiEnabled
                 ? $this->comparisonService->summarizePreferences($preference)

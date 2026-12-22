@@ -1,18 +1,22 @@
-import { useEffect, useState } from 'react'
-import { Head, Link, usePage } from '@inertiajs/react'
-import { ArrowLeft, Scale, Sparkles } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Head, Link, router, usePage } from '@inertiajs/react'
+import { AlertTriangle, ArrowLeft, Scale, SlidersHorizontal, Sparkles, Trash2 } from 'lucide-react'
 import { PublicHeader } from '@/components/PublicHeader'
 import { AuthenticatedHeader } from '@/components/AuthenticatedHeader'
 import { PublicFooter } from '@/components/PublicFooter'
 import { ComparisonPropertyCard } from '@/components/ComparisonPropertyCard'
-import { ComparisonTable, type FitRow } from '@/components/ComparisonTable'
+import { ComparisonTable, type ComparedProperty, type FitRow } from '@/components/ComparisonTable'
 import { ComparisonBar } from '@/components/ComparisonBar'
 import { ComparisonPreferencesCard } from '@/components/ComparisonPreferencesCard'
+import { ComparisonPreferencesCta, type PreferencesCtaVariant } from '@/components/ComparisonPreferencesCta'
 import { ComparisonAiAnalysis, type AiAnalysis } from '@/components/ComparisonAiAnalysis'
 import { Button } from '@/components/ui/button'
 import { useCompare } from '@/contexts/CompareContext'
 
 interface ComparePageProps {
+  properties?: ComparedProperty[]
+  maxProperties?: number
+  limitMessage?: string | null
   auth: { user?: { id: number; name: string; email: string; roles?: Array<{ name: string }> } | null }
   aiEnabled?: boolean
   preferences?: { chips: string[] } | null
@@ -25,15 +29,59 @@ function getXsrfToken(): string {
 }
 
 export default function Compare() {
-  const { auth, aiEnabled = false, preferences = null } = usePage<ComparePageProps>().props
-  const { compareList, removeFromCompare, clearCompare } = useCompare()
+  const {
+    auth,
+    properties = [],
+    maxProperties = 3,
+    limitMessage = null,
+    aiEnabled = false,
+    preferences = null,
+  } = usePage<ComparePageProps>().props
+  const { compareList, removeFromCompare, clearCompare, replaceCompare } = useCompare()
+
+  // Los datos de la comparación vienen del servidor (HU-010 CA2); la selección vive
+  // en el contexto (guardada en la pestaña). Si se abre un link con otros ids, manda
+  // el link: se copia a la selección. Después, cada cambio de la selección (quitar,
+  // limpiar) se refleja en la URL. El ref evita que el doble efecto de StrictMode
+  // tome la selección vieja antes de que se aplique la del link.
+  const serverIds = properties.map(p => p.listing_id).join(',')
+  const selectedIds = compareList.map(p => p.listing_id).join(',')
+  const pendingSeed = useRef<string | null>(
+    properties.length > 0 && selectedIds !== serverIds ? serverIds : null,
+  )
+
+  useEffect(() => {
+    if (pendingSeed.current !== null) {
+      if (selectedIds !== pendingSeed.current) {
+        replaceCompare(properties)
+        return
+      }
+      pendingSeed.current = null
+      return
+    }
+    if (selectedIds !== serverIds) {
+      router.get('/compare', selectedIds ? { ids: selectedIds } : {}, {
+        preserveState: true,
+        preserveScroll: true,
+        replace: true,
+      })
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedIds])
 
   const [analysis, setAnalysis] = useState<AiAnalysis | null>(null)
   const [fit, setFit] = useState<FitRow[] | null>(null)
   const [loading, setLoading] = useState(false)
 
-  const showAi = aiEnabled && compareList.length >= 2
-  const idsKey = compareList.map(p => p.listing_id).sort().join(',')
+  const showAi = aiEnabled && properties.length >= 2
+
+  // Sin preferencias: visitante o interesado sin preferencias ven la invitación a
+  // cargarlas (Pencil "Comparación de propiedades"); otros roles, sólo la comparación.
+  const isTenant = auth?.user?.roles?.some(role => role.name === 'tenant') ?? false
+  const ctaVariant: PreferencesCtaVariant | null = aiEnabled
+    ? null
+    : !auth?.user ? 'guest' : isTenant ? 'tenant' : null
+  const idsKey = properties.map(p => p.listing_id).sort().join(',')
 
   useEffect(() => {
     if (!showAi) {
@@ -53,7 +101,7 @@ export default function Compare() {
         'X-XSRF-TOKEN': getXsrfToken(),
       },
       credentials: 'same-origin',
-      body: JSON.stringify({ listing_ids: compareList.map(p => p.listing_id) }),
+      body: JSON.stringify({ listing_ids: properties.map(p => p.listing_id) }),
     })
       .then(res => (res.ok ? res.json() : Promise.reject(res.status)))
       .then(data => {
@@ -83,7 +131,7 @@ export default function Compare() {
     : <PublicHeader />
 
   /* ── Empty state ─────────────────────────────────────────────────────────── */
-  if (compareList.length === 0) {
+  if (properties.length === 0) {
     return (
       <>
         <Head title="Comparador — BuProp" />
@@ -132,13 +180,23 @@ export default function Compare() {
                 Comparación de propiedades
               </h1>
               <p className="mt-0.5 text-sm text-muted-foreground">
-                Comparando {compareList.length} de 3 propiedades
+                Comparando {properties.length} de {maxProperties} propiedades
               </p>
             </div>
             <Button variant="secondary" size="sm" onClick={clearCompare}>
               Limpiar comparación
             </Button>
           </div>
+
+          {/* Más de 3 propiedades pedidas (HU-010 CA4) */}
+          {limitMessage && (
+            <div role="alert" className="mb-6 flex items-start gap-3 rounded-md border border-amber-200 bg-amber-50 px-5 py-3.5">
+              <AlertTriangle className="mt-0.5 h-[18px] w-[18px] shrink-0 text-amber-600" />
+              <p className="text-sm text-amber-800">
+                {limitMessage} Se muestran las primeras {maxProperties}.
+              </p>
+            </div>
+          )}
 
           {/* Preferencias (interesado con preferencias) o info banner base */}
           {aiEnabled && preferences ? (
@@ -159,7 +217,7 @@ export default function Compare() {
 
           {/* Property cards */}
           <div className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {compareList.map(p => (
+            {properties.map(p => (
               <ComparisonPropertyCard
                 key={p.listing_id}
                 property={p}
@@ -169,11 +227,39 @@ export default function Compare() {
           </div>
 
           {/* Comparison table */}
-          {compareList.length >= 2 ? (
-            <ComparisonTable properties={compareList} fit={showAi ? fit ?? undefined : undefined} />
+          {properties.length >= 2 ? (
+            <ComparisonTable properties={properties} fit={showAi ? fit ?? undefined : undefined} />
           ) : (
             <div className="rounded-lg border border-dashed border-border bg-card px-6 py-10 text-center text-sm text-muted-foreground">
               Agregá al menos 2 propiedades para ver la comparación completa.
+            </div>
+          )}
+
+          {/* Sin preferencias cargadas (Fig. 16) */}
+          {ctaVariant && <ComparisonPreferencesCta variant={ctaVariant} />}
+
+          {!aiEnabled && (
+            <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-6">
+              <div className="flex flex-wrap items-center gap-3">
+                <Button variant="outline" asChild>
+                  <Link href="/properties">
+                    <ArrowLeft className="mr-1.5 h-4 w-4" />
+                    Volver a resultados
+                  </Link>
+                </Button>
+                <Button variant="outline" onClick={clearCompare}>
+                  <Trash2 className="mr-1.5 h-4 w-4" />
+                  Limpiar comparación
+                </Button>
+              </div>
+              {ctaVariant && (
+                <Button asChild>
+                  <Link href={ctaVariant === 'guest' ? '/register' : '/preferences'}>
+                    <SlidersHorizontal className="mr-1.5 h-4 w-4" />
+                    {ctaVariant === 'guest' ? 'Crear cuenta y cargar preferencias' : 'Cargar preferencias'}
+                  </Link>
+                </Button>
+              )}
             </div>
           )}
 

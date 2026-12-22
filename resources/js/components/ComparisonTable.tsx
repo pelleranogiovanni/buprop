@@ -1,20 +1,31 @@
 import { CircleCheck, X } from "lucide-react"
 import { cn } from "@/lib/utils"
 
-interface Property {
+/** Datos objetivos de una propiedad comparada, armados en el servidor (HU-010 CA2). */
+export interface ComparedProperty {
   listing_id: string
+  title: string
   operation_type: string
   price: number
   currency: string
   property_type: string
   address: string
+  city_name: string
+  neighborhood_name?: string | null
+  rooms: number | null
   bedrooms: number
   bathrooms: number
-  covered_m2: number
-  city_name: string
-  neighborhood_name?: string
+  covered_m2: number | null
+  total_m2: number | null
+  requirements: string
+  conditions: string
+  availability_status: string
+  availability_label: string
   publisher_name: string
+  cover_image?: string | null
 }
+
+type Property = ComparedProperty
 
 export interface FitRow {
   listing_id: string
@@ -54,6 +65,9 @@ const formatPrice = (price: number, currency: string) =>
     minimumFractionDigits: 0,
   }).format(price)
 
+const orDash = (value: number | null | undefined, suffix = "") =>
+  value === null || value === undefined ? "—" : `${value}${suffix}`
+
 type RowDef =
   | { type: "section"; label: string }
   | { type: "row"; label: string; getValue: (p: Property) => string }
@@ -66,9 +80,16 @@ const ROWS: RowDef[] = [
   { type: "row", label: "Ubicación", getValue: p => [p.neighborhood_name, p.city_name].filter(Boolean).join(", ") },
   { type: "row", label: "Dirección", getValue: p => p.address },
   { type: "section", label: "ESPACIO Y DIMENSIONES" },
+  { type: "row", label: "Ambientes", getValue: p => orDash(p.rooms) },
   { type: "row", label: "Dormitorios", getValue: p => String(p.bedrooms) },
   { type: "row", label: "Baños", getValue: p => String(p.bathrooms) },
-  { type: "row", label: "Superficie cubierta", getValue: p => `${p.covered_m2} m²` },
+  { type: "row", label: "Superficie cubierta", getValue: p => orDash(p.covered_m2, " m²") },
+  { type: "row", label: "Superficie total", getValue: p => orDash(p.total_m2, " m²") },
+  { type: "section", label: "REQUISITOS Y CONDICIONES" },
+  { type: "row", label: "Requisitos", getValue: p => p.requirements || "Sin requisitos informados" },
+  { type: "row", label: "Condiciones", getValue: p => p.conditions || "Sin condiciones informadas" },
+  { type: "section", label: "DISPONIBILIDAD" },
+  { type: "row", label: "Estado", getValue: p => p.availability_label },
   { type: "section", label: "PUBLICANTE" },
   { type: "row", label: "Publicado por", getValue: p => p.publisher_name },
 ]
