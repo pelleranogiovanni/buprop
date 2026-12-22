@@ -35,7 +35,7 @@ cd buprop
 
 ### 2. Levantar la base de datos con Docker
 
-El repo incluye `docker-compose.dev.yml` que levanta **solo PostgreSQL y Redis** (la app corre en tu máquina):
+El repo incluye `docker-compose.dev.yml` que levanta **PostgreSQL, Redis y Mailpit** (la app corre en tu máquina):
 
 ```bash
 docker compose -f docker-compose.dev.yml up -d
@@ -129,14 +129,14 @@ Abrí **https://buprop.test** 🎉
 
 ## IA / Ollama
 
-El **comparador de propiedades** incluye una *evaluación asistida por IA* para usuarios autenticados con preferencias cargadas. Usa la **API pública de Ollama** (`https://ollama.com/api/generate`, modelo `minimax-m3:cloud`).
+El **comparador de propiedades** incluye una *evaluación asistida por IA* para usuarios autenticados con preferencias cargadas. Usa la **API pública de Ollama** (`https://ollama.com/api/generate`, modelo `minimax-m3`).
 
 Configuración en `.env`:
 
 ```dotenv
 OLLAMA_URL=https://ollama.com/api/generate
 OLLAMA_API_KEY=tu_api_key_de_ollama   # obtenela en https://ollama.com
-OLLAMA_MODEL=minimax-m3:cloud
+OLLAMA_MODEL=minimax-m3
 OLLAMA_TIMEOUT=25
 ```
 
@@ -163,13 +163,84 @@ Tras correr los seeders, podés ingresar con cualquiera de estos usuarios (contr
 
 ## Comandos útiles
 
-```bash
-php artisan migrate:fresh --seed     # reinicia la BD y recarga datos demo
-npm run build                        # compila assets para producción
-composer test                        # corre los tests (Pest)
-npm run types                        # chequeo de tipos (tsc --noEmit)
-npm run lint                         # ESLint
-docker compose -f docker-compose.dev.yml down   # apaga la BD
+Son para el **entorno local** y se corren en PowerShell, desde la raíz del proyecto.
+
+### Docker: base de datos, Redis y Mailpit
+
+```powershell
+docker compose -f docker-compose.dev.yml up -d                    # levanta PostgreSQL, Redis y Mailpit
+docker compose -f docker-compose.dev.yml up -d buprop-mailpit     # levanta solo Mailpit
+docker compose -f docker-compose.dev.yml ps                       # estado de los contenedores
+docker compose -f docker-compose.dev.yml logs -f buprop-db        # logs de un servicio (Ctrl+C para salir)
+docker compose -f docker-compose.dev.yml stop                     # detiene todo
+docker compose -f docker-compose.dev.yml down                     # elimina los contenedores; los datos de la BD se conservan
+```
+
+> `down -v` también borra el volumen de PostgreSQL, es decir, **todos los datos** de la base local.
+
+### Correo local con Mailpit
+
+Mailpit atrapa todos los correos que manda la app (verificación de cuenta, avisos de consultas y visitas, etc.): ninguno llega a un destinatario real. La bandeja se ve en **http://localhost:8025**.
+
+El `.env` tiene que apuntar a Mailpit (ya viene así en `.env.example`):
+
+```dotenv
+MAIL_MAILER=smtp
+MAIL_HOST=127.0.0.1
+MAIL_PORT=1025
+```
+
+Los correos son temporales: se pierden al detener Mailpit.
+
+### Regenerar la base de datos local
+
+> ⚠️ **Solo en local, nunca en el VPS.** `migrate:fresh` elimina **todas las tablas y sus datos** antes de volver a crearlas. Ante la duda, `php artisan db:show` muestra a qué base está conectada la app.
+
+```powershell
+php artisan migrate:fresh --seed            # borra todo, recrea las tablas y carga los datos de ejemplo
+php artisan db:seed --class=DemoSeeder      # (opcional) suma más usuarios, propiedades, consultas y visitas
+```
+
+Al terminar hay que volver a iniciar sesión, con los [usuarios de prueba](#usuarios-de-prueba).
+
+Otros comandos de la base:
+
+```powershell
+php artisan migrate                         # corre solo las migraciones pendientes, sin borrar datos
+php artisan migrate:status                  # muestra qué migraciones ya se corrieron
+docker compose -f docker-compose.dev.yml exec buprop-db psql -U buprop_user -d buprop    # consola SQL (\q para salir)
+```
+
+### Limpiar caché y configuración de Laravel
+
+```powershell
+php artisan optimize:clear      # limpia todo: caché, configuración, rutas, vistas y eventos
+```
+
+O por separado:
+
+```powershell
+php artisan config:clear        # si un cambio en el .env no se toma
+php artisan route:clear         # si una ruta nueva no aparece
+php artisan view:clear          # vistas Blade compiladas
+php artisan cache:clear         # datos en caché de la aplicación
+```
+
+Con `CACHE_STORE=database`, `cache:clear` y `optimize:clear` necesitan que la base esté levantada.
+
+### Desarrollo y verificación
+
+```powershell
+composer run dev                # servidor + colas + Vite
+npm run dev                     # solo Vite (si usás Herd)
+npm run build                   # compila los assets para producción
+composer test                   # limpia la configuración y corre los tests
+npm run types                   # chequeo de tipos (tsc --noEmit)
+npm run lint                    # ESLint (corrige lo que puede)
+composer trace                  # corre los tests y actualiza la matriz de trazabilidad
+php artisan route:list          # lista las rutas
+php artisan buprop:ollama-check # prueba la conexión con Ollama
+Get-Content storage/logs/laravel.log -Tail 50 -Wait    # sigue el log en vivo (Ctrl+C para salir)
 ```
 
 ---
