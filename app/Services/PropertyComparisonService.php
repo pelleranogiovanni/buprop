@@ -4,10 +4,17 @@ namespace App\Services;
 
 use App\Models\Listing;
 use App\Models\SearchPreference;
+use App\Support\ListingTerms;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 
 class PropertyComparisonService
 {
+    /** Máximo de propiedades en una misma comparación (HU-010 CA1 y CA4). */
+    public const MAX_PROPERTIES = 3;
+
+    public const LIMIT_MESSAGE = 'Alcanzaste el límite máximo: podés comparar hasta 3 propiedades a la vez.';
+
     private const OPERATION_LABELS = ['rent' => 'Alquiler', 'sale' => 'Venta'];
 
     private const PROPERTY_TYPE_LABELS = [
@@ -17,6 +24,80 @@ class PropertyComparisonService
     ];
 
     private const DISCLAIMER = 'Esta recomendación es orientativa y se basa en los datos disponibles de las publicaciones y tus preferencias registradas. La decisión final es tuya.';
+
+    /**
+     * Normaliza los ids pedidos (array o lista separada por comas), sin repetidos.
+     *
+     * @return array<int, string>
+     */
+    public function normalizeIds(mixed $ids): array
+    {
+        $ids = is_array($ids) ? $ids : explode(',', (string) $ids);
+
+        return array_values(array_unique(array_filter(
+            array_map(fn ($id) => trim((string) $id), $ids),
+            fn (string $id) => Str::isUuid($id),
+        )));
+    }
+
+    /**
+     * Datos objetivos de cada propiedad para la comparación (HU-010 CA2), en el
+     * orden pedido. Sólo publicaciones aprobadas; la disponibilidad se muestra.
+     *
+     * @param  array<int, string>  $ids
+     * @return array<int, array<string, mixed>>
+     */
+    public function compare(array $ids): array
+    {
+        $ids = array_slice($ids, 0, self::MAX_PROPERTIES);
+
+        if ($ids === []) {
+            return [];
+        }
+
+        return Listing::with(['property.city', 'property.neighborhood', 'property.coverImage', 'publisher.roles'])
+            ->where('moderation_status', Listing::STATUS_PUBLISHED)
+            ->whereIn('listing_id', $ids)
+            ->get()
+            ->sortBy(fn (Listing $listing) => array_search($listing->listing_id, $ids, true))
+            ->map(fn (Listing $listing) => $this->present($listing))
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function present(Listing $listing): array
+    {
+        $property = $listing->property;
+        $publisher = $listing->publisher;
+
+        return [
+            'listing_id'          => $listing->listing_id,
+            'title'               => $property->title,
+            'operation_type'      => $listing->operation_type,
+            'price'               => $listing->price,
+            'currency'            => $listing->currency,
+            'property_type'       => $property->property_type,
+            'address'             => $property->address,
+            'city_name'           => $property->city->name,
+            'neighborhood_name'   => $property->neighborhood?->name,
+            'rooms'               => $property->rooms,
+            'bedrooms'            => $property->bedrooms,
+            'bathrooms'           => $property->bathrooms,
+            'covered_m2'          => $property->covered_m2,
+            'total_m2'            => $property->total_m2,
+            'requirements'        => $listing->requirementsText(),
+            'conditions'          => $listing->conditionsText(),
+            'availability_status' => $listing->availability_status,
+            'availability_label'  => ListingTerms::AVAILABILITY_STATUSES[$listing->availability_status] ?? $listing->availability_status,
+            'publisher_name'      => $publisher->hasRole('agency') && $publisher->business_name
+                ? $publisher->business_name
+                : $publisher->name,
+            'cover_image'         => $property->coverImage?->url,
+        ];
+    }
 
     /**
      * Chips de preferencias para el resumen del comparador.

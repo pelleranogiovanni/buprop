@@ -143,7 +143,7 @@ stories:
     module: comparison
     priority: Media
     pencil: [JMYob, eEvfw]
-    code: [app/Http/Controllers/ComparisonController.php, app/Services/PropertyComparisonService.php, app/Services/ComparisonAiService.php]
+    code: [app/Http/Controllers/ComparisonController.php, app/Services/PropertyComparisonService.php, app/Services/ComparisonAiService.php, resources/js/pages/Compare.tsx, resources/js/components/ComparisonTable.tsx, resources/js/contexts/CompareContext.tsx]
     criteria:
       HU-010.CA1: { status: done, text: "Hasta 3 propiedades en una misma vista" }
       HU-010.CA2: { status: done, text: "Precio, ubicación, dimensiones, ambientes, dormitorios, baños, requisitos, condiciones y disponibilidad" }

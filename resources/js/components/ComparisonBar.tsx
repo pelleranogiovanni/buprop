@@ -1,6 +1,6 @@
 import { Link } from "@inertiajs/react"
-import { GitCompare, Trash2, X } from "lucide-react"
-import { useCompare } from "@/contexts/CompareContext"
+import { AlertTriangle, GitCompare, Trash2, X } from "lucide-react"
+import { MAX_COMPARE, useCompare } from "@/contexts/CompareContext"
 
 interface ComparisonBarProps {
   mode?: "default" | "compare"
@@ -13,7 +13,8 @@ const propertyTypeLabels: Record<string, string> = {
 }
 
 export function ComparisonBar({ mode = "default" }: ComparisonBarProps) {
-  const { compareList, removeFromCompare, clearCompare } = useCompare()
+  const { compareList, removeFromCompare, clearCompare, limitNotice, dismissLimitNotice } = useCompare()
+  const compareHref = `/compare?ids=${compareList.map(p => p.listing_id).join(',')}`
 
   if (compareList.length === 0) return null
 
@@ -46,9 +47,24 @@ export function ComparisonBar({ mode = "default" }: ComparisonBarProps) {
             </div>
           ))}
           <span className="text-[13px] text-white/40">
-            {compareList.length} de 3 propiedades
+            {compareList.length} de {MAX_COMPARE} propiedades
           </span>
         </div>
+
+        {limitNotice && (
+          <div role="alert" className="flex items-center gap-2 text-[13px] font-medium text-amber-300">
+            <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+            <span>{limitNotice}</span>
+            <button
+              type="button"
+              onClick={dismissLimitNotice}
+              className="text-amber-300/60 hover:text-amber-200"
+              aria-label="Cerrar aviso"
+            >
+              <X className="h-3 w-3" />
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Right: clear + compare CTA */}
@@ -63,7 +79,7 @@ export function ComparisonBar({ mode = "default" }: ComparisonBarProps) {
 
         {mode === "default" && (
           <Link
-            href="/compare"
+            href={compareHref}
             className="flex items-center gap-2 rounded-md bg-primary px-6 py-2.5 text-sm font-bold text-white transition-colors hover:bg-primary-hover"
           >
             <GitCompare className="h-3.5 w-3.5" />
