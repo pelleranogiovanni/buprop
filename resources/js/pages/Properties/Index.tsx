@@ -1,13 +1,13 @@
-import { useRef } from 'react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Head, router } from '@inertiajs/react'
-import { Sparkles, Search, SlidersHorizontal, ListFilter, Lightbulb, X } from 'lucide-react'
+import { Sparkles, Search, SlidersHorizontal, ListFilter, Lightbulb, RotateCcw, X } from 'lucide-react'
 import { PublicHeader } from '@/components/PublicHeader'
 import { AuthenticatedHeader } from '@/components/AuthenticatedHeader'
 import { PublicFooter } from '@/components/PublicFooter'
 import { PropertyGrid } from '@/components/PropertyGrid'
 import { ComparisonBar } from '@/components/ComparisonBar'
 import { FilterPanel } from '@/components/FilterPanel'
+import { useCompare } from '@/contexts/CompareContext'
 import { cn } from '@/lib/utils'
 
 interface Neighborhood {
@@ -30,6 +30,7 @@ interface Property {
   price: number
   currency: string
   property_type: string
+  title?: string | null
   address: string
   bedrooms: number
   bathrooms: number
@@ -84,6 +85,7 @@ interface PropertiesIndexProps {
   filters: SearchFiltersState
   chips: Chip[]
   interpretation: Interpretation | null
+  maxListedPrice: number
   hasPreferences: boolean
   sorts: Record<string, string>
   auth: {
@@ -115,6 +117,7 @@ export default function PropertiesIndex({
   filters,
   chips,
   interpretation,
+  maxListedPrice,
   hasPreferences,
   sorts,
   auth,
@@ -122,6 +125,9 @@ export default function PropertiesIndex({
   const [searchQuery, setSearchQuery] = useState(filters.q ?? '')
   const activeSort = filters.sort ?? 'newest'
   const sidebarRef = useRef<HTMLDivElement>(null)
+  // En pantallas chicas el panel arranca cerrado y se abre con "Usar filtros tradicionales".
+  const [filtersOpen, setFiltersOpen] = useState(false)
+  const { compareList } = useCompare()
   const sortOptions = Object.entries(sorts)
     .filter(([value]) => value !== 'relevance' || hasPreferences)
     .map(([value, label]) => ({ value, label }))
@@ -130,6 +136,14 @@ export default function PropertiesIndex({
   const runSearch = (phrase: string) => {
     const q = phrase.trim()
     router.get('/properties', q ? { q } : {})
+  }
+
+  const toggleFilters = () => {
+    const isDesktop = window.matchMedia('(min-width: 1024px)').matches
+    setFiltersOpen(open => !open)
+    if (isDesktop || !filtersOpen) {
+      requestAnimationFrame(() => sidebarRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+    }
   }
 
   const handleSort = (value: string) => {
@@ -151,7 +165,7 @@ export default function PropertiesIndex({
     <>
       <Head title="Propiedades — BuProp" />
 
-      <div className="flex min-h-screen flex-col bg-[#F8FAFC] pb-20">
+      <div className={cn('flex min-h-screen flex-col bg-[#F8FAFC]', compareList.length > 0 && 'pb-36 sm:pb-20')}>
         {auth?.user
           ? <AuthenticatedHeader user={auth.user} />
           : <PublicHeader />
@@ -161,15 +175,15 @@ export default function PropertiesIndex({
         <div
           className="w-full border-b border-border bg-white py-8"
         >
-          <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-5 px-6">
+          <div className="mx-auto flex w-full max-w-[1248px] flex-col gap-5 px-6">
 
             {/* Title Row */}
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
               <h1 className="text-[26px] font-extrabold text-foreground">
                 Resultados de búsqueda
               </h1>
               {listings?.total != null && (
-                <span className="rounded-full bg-primary-light px-3 py-1 text-[13px] font-semibold text-primary">
+                <span className="whitespace-nowrap rounded-full bg-primary-light px-3 py-1 text-[13px] font-semibold text-primary">
                   {listings.total.toLocaleString('es-AR')} propiedades
                 </span>
               )}
@@ -185,7 +199,7 @@ export default function PropertiesIndex({
               className="flex w-full overflow-hidden rounded-xl border-2 border-primary bg-white"
               style={{ boxShadow: '0 2px 8px #3B5BDB18' }}
             >
-              <div className="flex flex-1 items-center gap-2.5 px-4 py-[14px]">
+              <div className="flex min-w-0 flex-1 items-center gap-2.5 px-4 py-[14px]">
                 <Sparkles className="h-[18px] w-[18px] shrink-0 text-primary" />
                 <input
                   type="text"
@@ -193,13 +207,13 @@ export default function PropertiesIndex({
                   onChange={e => setSearchQuery(e.target.value)}
                   onKeyDown={e => e.key === 'Enter' && runSearch(searchQuery)}
                   placeholder="Ej: Casa en alquiler con 2 dormitorios, patio y hasta $300.000"
-                  className="flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
+                  className="min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
                 />
               </div>
               <button
                 type="button"
                 onClick={() => runSearch(searchQuery)}
-                className="flex items-center gap-2 bg-primary px-6 py-[14px] text-sm font-bold text-white transition-colors hover:bg-primary-hover"
+                className="flex shrink-0 items-center gap-2 bg-primary px-4 py-[14px] sm:px-6 text-sm font-bold text-white transition-colors hover:bg-primary-hover"
                 style={{ borderRadius: '0 10px 10px 0' }}
               >
                 <Search className="h-[15px] w-[15px]" />
@@ -210,7 +224,8 @@ export default function PropertiesIndex({
             {/* Filter link */}
             <button
               type="button"
-              onClick={() => sidebarRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+              onClick={toggleFilters}
+              aria-expanded={filtersOpen}
               className="flex w-fit items-center gap-1.5 text-[13px] text-[#475569] transition-colors hover:text-foreground"
             >
               <SlidersHorizontal className="h-3 w-3 text-muted-foreground" />
@@ -242,7 +257,7 @@ export default function PropertiesIndex({
             {/* Criterios detectados o filtros aplicados (Fig. 14) */}
             {chips.length > 0 && (
               <div className="flex flex-col gap-2.5">
-                <span className="text-[11px] font-semibold uppercase tracking-[0.5px] text-muted-foreground">
+                <span className="text-xs font-semibold tracking-[0.5px] text-muted-foreground">
                   {interpretation?.understood ? 'Criterios detectados en tu búsqueda' : 'Filtros aplicados'}
                 </span>
                 <div className="flex flex-wrap items-center gap-2">
@@ -260,8 +275,9 @@ export default function PropertiesIndex({
                   <button
                     type="button"
                     onClick={() => { setSearchQuery(''); router.get('/properties') }}
-                    className="rounded-full px-2.5 py-[5px] text-xs text-muted-foreground transition-colors hover:text-foreground"
+                    className="flex items-center gap-1 rounded-full px-2.5 py-[5px] text-xs text-muted-foreground transition-colors hover:text-foreground"
                   >
+                    <RotateCcw className="h-[11px] w-[11px]" />
                     Limpiar
                   </button>
                 </div>
@@ -274,16 +290,16 @@ export default function PropertiesIndex({
         <section className="flex w-full flex-1 justify-center py-8 pb-12">
           <div
             ref={sidebarRef}
-            className="flex w-full max-w-[1200px] items-start gap-6 px-6"
+            className="flex w-full max-w-[1248px] scroll-mt-20 flex-col items-start gap-6 px-6 lg:flex-row"
           >
             {/* FilterPanel sidebar */}
-            <FilterPanel key={JSON.stringify(filterParams(filters))} initialFilters={filters} neighborhoods={neighborhoods} basePath="/properties" />
+            <FilterPanel key={JSON.stringify(filterParams(filters))} initialFilters={filters} neighborhoods={neighborhoods} basePath="/properties" maxListedPrice={maxListedPrice} className={cn(!filtersOpen && 'hidden lg:block')} />
 
             {/* Results content */}
-            <div className="flex min-w-0 flex-1 flex-col gap-5">
+            <div className="flex w-full min-w-0 flex-1 flex-col gap-5">
 
               {/* Results bar: count + sort */}
-              <div className="flex items-center justify-between rounded-lg border border-border bg-card px-4 py-3">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-card px-4 py-3">
                 <div className="flex items-center gap-2.5">
                   <ListFilter className="h-[15px] w-[15px] text-primary" />
                   <div className="flex flex-col">
@@ -297,7 +313,7 @@ export default function PropertiesIndex({
                     )}
                   </div>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <span className="text-[13px] text-[#475569]">Ordenar por:</span>
                   {sortOptions.map(opt => (
                     <button

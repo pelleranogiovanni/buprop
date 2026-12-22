@@ -1,8 +1,9 @@
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Link } from "@inertiajs/react"
-import { MapPin, Bed, Bath, Maximize2, GitCompare, Check, Sparkles } from "lucide-react"
+import { MapPin, Bed, Bath, Maximize2, GitCompare, CircleCheck, Sparkles } from "lucide-react"
 import { COMPARE_LIMIT_MESSAGE, MAX_COMPARE, useCompare } from "@/contexts/CompareContext"
+import { formatArea } from "@/lib/listing"
 import { cn } from "@/lib/utils"
 
 interface Property {
@@ -11,6 +12,7 @@ interface Property {
   price: number
   currency: string
   property_type: string
+  title?: string | null
   address: string
   bedrooms: number
   bathrooms: number
@@ -27,6 +29,7 @@ interface Property {
 interface PropertyCardProps {
   property: Property
   status?: 'active' | 'reserved' | 'inactive' | 'sold'
+  /** Tarjeta de resultados (Fig. 14): "Ver propiedad" y selección para comparar. */
   showCompare?: boolean
 }
 
@@ -54,6 +57,8 @@ export function PropertyCard({ property, status = 'active', showCompare = false 
   }
 
   const typeLabel = propertyTypeLabels[property.property_type] ?? property.property_type
+  const title = property.title || `${typeLabel} en ${property.neighborhood_name || property.city_name}`
+  const area = formatArea(property.covered_m2)
   const inCompare = isInCompare(property.listing_id)
   const canAdd = compareList.length < MAX_COMPARE
 
@@ -61,14 +66,14 @@ export function PropertyCard({ property, status = 'active', showCompare = false 
     <div
       className={cn(
         "bg-card rounded-xl border border-border shadow-sm overflow-hidden transition-shadow hover:shadow-md",
-        inCompare && "ring-2 ring-primary ring-offset-1"
+        inCompare && "border-primary ring-1 ring-primary"
       )}
     >
       {/* Image area */}
-      <Link href={`/properties/${property.listing_id}`} className="relative block h-48 overflow-hidden">
+      <Link href={`/properties/${property.listing_id}`} className="relative block h-[200px] overflow-hidden">
         <img
           src={property.cover_image || `https://picsum.photos/400/300?random=${property.listing_id}`}
-          alt={`${typeLabel} en ${property.city_name}`}
+          alt={title}
           className="h-full w-full object-cover transition-transform duration-300 hover:scale-105"
           loading="lazy"
         />
@@ -85,9 +90,9 @@ export function PropertyCard({ property, status = 'active', showCompare = false 
 
         {property.match?.compatible && (
           <div className="absolute right-3 top-3">
-            <span className="flex items-center gap-1 rounded-full bg-[#DCFCE7] px-2.5 py-1 text-[11px] font-semibold text-[#15803D]">
+            <span title="Compatible con tus preferencias" className="flex items-center gap-1 rounded-full bg-[#DCFCE7] px-2.5 py-1 text-[11px] font-semibold text-[#15803D]">
               <Sparkles className="h-3 w-3" />
-              Compatible con tus preferencias
+              Compatible
             </span>
           </div>
         )}
@@ -105,7 +110,7 @@ export function PropertyCard({ property, status = 'active', showCompare = false 
         {/* Title */}
         <Link href={`/properties/${property.listing_id}`}>
           <h3 className="text-[15px] font-semibold leading-snug text-foreground transition-colors hover:text-primary">
-            {typeLabel} en {property.neighborhood_name || property.city_name}
+            {title}
           </h3>
         </Link>
 
@@ -119,24 +124,32 @@ export function PropertyCard({ property, status = 'active', showCompare = false 
         <div className="flex items-center gap-1.5">
           <MapPin className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
           <span className="truncate text-xs text-muted-foreground">
-            {property.address}, {property.city_name}
+            {property.neighborhood_name || property.address}, {property.city_name}
           </span>
         </div>
 
         {/* Features row */}
         <div className="flex items-center gap-4">
-          <div className="flex items-center gap-1">
-            <Bed className="h-3.5 w-3.5 text-[#475569]" />
-            <span className="text-xs text-[#475569]">{property.bedrooms} dorm.</span>
-          </div>
-          <div className="flex items-center gap-1">
-            <Bath className="h-3.5 w-3.5 text-[#475569]" />
-            <span className="text-xs text-[#475569]">{property.bathrooms} baños</span>
-          </div>
-          <div className="flex items-center gap-1">
-            <Maximize2 className="h-3.5 w-3.5 text-[#475569]" />
-            <span className="text-xs text-[#475569]">{property.covered_m2} m²</span>
-          </div>
+          {property.bedrooms > 0 && (
+            <div className="flex items-center gap-1">
+              <Bed className="h-3.5 w-3.5 text-[#475569]" />
+              <span className="text-xs text-[#475569]">{property.bedrooms} dorm.</span>
+            </div>
+          )}
+          {property.bathrooms > 0 && (
+            <div className="flex items-center gap-1">
+              <Bath className="h-3.5 w-3.5 text-[#475569]" />
+              <span className="text-xs text-[#475569]">
+                {property.bathrooms} {property.bathrooms === 1 ? 'baño' : 'baños'}
+              </span>
+            </div>
+          )}
+          {area && (
+            <div className="flex items-center gap-1">
+              <Maximize2 className="h-3.5 w-3.5 text-[#475569]" />
+              <span className="text-xs text-[#475569]">{area}</span>
+            </div>
+          )}
         </div>
 
         {/* Footer */}
@@ -145,7 +158,7 @@ export function PropertyCard({ property, status = 'active', showCompare = false 
             {statusLabels[status]}
           </Badge>
           <Button size="sm" className="h-8 px-3.5 text-xs font-semibold" asChild>
-            <Link href={`/properties/${property.listing_id}`}>Ver detalle</Link>
+            <Link href={`/properties/${property.listing_id}`}>{showCompare ? 'Ver propiedad' : 'Ver detalle'}</Link>
           </Button>
         </div>
 
@@ -157,18 +170,18 @@ export function PropertyCard({ property, status = 'active', showCompare = false 
             aria-disabled={!inCompare && !canAdd}
             title={!inCompare && !canAdd ? COMPARE_LIMIT_MESSAGE : undefined}
             className={cn(
-              'flex w-full items-center justify-center gap-1.5 rounded-lg border py-2 text-xs font-medium transition-colors',
+              'flex w-fit items-center gap-1.5 text-xs transition-colors',
               inCompare
-                ? 'border-primary bg-primary-light text-primary hover:bg-primary-light/70'
+                ? 'font-semibold text-primary hover:text-primary-hover'
                 : canAdd
-                  ? 'border-border text-muted-foreground hover:border-primary/40 hover:text-primary'
-                  : 'cursor-not-allowed border-border text-muted-foreground/40',
+                  ? 'text-muted-foreground hover:text-primary'
+                  : 'cursor-not-allowed text-muted-foreground/50',
             )}
           >
             {inCompare ? (
               <>
-                <Check className="h-3 w-3" />
-                En comparación
+                <CircleCheck className="h-3 w-3" />
+                Seleccionada
               </>
             ) : (
               <>

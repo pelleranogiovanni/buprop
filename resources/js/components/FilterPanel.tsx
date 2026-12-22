@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { SlidersHorizontal } from 'lucide-react'
 import { router } from '@inertiajs/react'
 import { Checkbox } from '@/components/ui/checkbox'
+import { PriceRangeSlider } from '@/components/PriceRangeSlider'
 import { cn } from '@/lib/utils'
 
 interface Neighborhood {
@@ -28,6 +29,9 @@ interface FilterPanelProps {
   initialFilters?: PanelFilters
   neighborhoods?: Neighborhood[]
   basePath?: string
+  /** Precio más alto publicado: tope de la barra de precio. */
+  maxListedPrice?: number
+  className?: string
 }
 
 const PROPERTY_TYPES = [
@@ -65,10 +69,10 @@ function CountRow({ label, options, value, onChange }: {
             type="button"
             onClick={() => onChange(value === n ? '' : n)}
             className={cn(
-              'h-9 min-w-9 rounded-md border px-2 text-sm font-medium transition-colors',
+              'rounded-full border px-3.5 py-1.5 text-[13px] font-medium leading-4 transition-colors',
               value === n
                 ? 'border-primary bg-primary text-white'
-                : 'border-border bg-background text-foreground hover:border-primary/50',
+                : 'border-input bg-card text-[#475569] hover:border-primary/50',
             )}
           >
             {index === options.length - 1 ? `${n}+` : n}
@@ -83,6 +87,8 @@ export function FilterPanel({
   initialFilters = {},
   neighborhoods = [],
   basePath = '/properties',
+  maxListedPrice = 0,
+  className,
 }: FilterPanelProps) {
   const [op, setOp] = useState(initialFilters.operation_type ?? '')
   const [propType, setPropType] = useState(initialFilters.property_type ?? '')
@@ -125,7 +131,7 @@ export function FilterPanel({
     'h-9 w-full rounded-md border border-border bg-background px-3 text-sm outline-none placeholder:text-muted-foreground focus:border-primary'
 
   return (
-    <div className="w-[280px] shrink-0 overflow-hidden rounded-lg border border-border bg-card">
+    <div className={cn('w-full shrink-0 overflow-hidden rounded-lg border border-border bg-card lg:w-[280px]', className)}>
       {/* Header */}
       <div className="flex items-center justify-between border-b border-border px-5 py-[14px]">
         <div className="flex items-center gap-2">
@@ -146,12 +152,12 @@ export function FilterPanel({
         <div className="flex flex-col gap-3 px-5 py-4">
           <span className="text-[13px] font-semibold text-foreground">Tipo de operación</span>
           {[
-            { value: 'rent', label: 'Alquiler' },
             { value: 'sale', label: 'Venta' },
+            { value: 'rent', label: 'Alquiler' },
           ].map(({ value, label }) => (
             <div key={value} className="flex items-center gap-2.5">
               <Checkbox id={`op-${value}`} checked={op === value} onCheckedChange={() => setOp(prev => (prev === value ? '' : value))} />
-              <label htmlFor={`op-${value}`} className="cursor-pointer select-none text-sm text-foreground">{label}</label>
+              <label htmlFor={`op-${value}`} className="cursor-pointer select-none text-[13px] text-[#475569]">{label}</label>
             </div>
           ))}
         </div>
@@ -162,7 +168,7 @@ export function FilterPanel({
           {PROPERTY_TYPES.map(({ value, label }) => (
             <div key={value} className="flex items-center gap-2.5">
               <Checkbox id={`type-${value}`} checked={propType === value} onCheckedChange={() => setPropType(prev => (prev === value ? '' : value))} />
-              <label htmlFor={`type-${value}`} className="cursor-pointer select-none text-sm text-foreground">{label}</label>
+              <label htmlFor={`type-${value}`} className="cursor-pointer select-none text-[13px] text-[#475569]">{label}</label>
             </div>
           ))}
         </div>
@@ -183,9 +189,27 @@ export function FilterPanel({
         {/* Rango de precio */}
         <div className="flex flex-col gap-3 px-5 py-4">
           <span className="text-[13px] font-semibold text-foreground">Rango de precio</span>
-          <div className="flex flex-col gap-2">
-            <input type="number" min={0} value={minPrice} onChange={e => setMinPrice(e.target.value)} placeholder="Precio mínimo" className={inputClass} />
-            <input type="number" min={0} value={maxPrice} onChange={e => setMaxPrice(e.target.value)} placeholder="Precio máximo" className={inputClass} />
+          {maxListedPrice > 0 && (
+            <PriceRangeSlider limit={maxListedPrice} min={minPrice} max={maxPrice} onMinChange={setMinPrice} onMaxChange={setMaxPrice} />
+          )}
+          <div className="grid grid-cols-2 gap-2">
+            {[
+              { id: 'min-price', label: 'Mínimo', value: minPrice, set: setMinPrice },
+              { id: 'max-price', label: 'Máximo', value: maxPrice, set: setMaxPrice },
+            ].map(({ id, label, value, set }) => (
+              <div key={id} className="flex flex-col gap-1">
+                <label htmlFor={id} className="text-[11px] text-muted-foreground">{label}</label>
+                <input
+                  id={id}
+                  type="text"
+                  inputMode="numeric"
+                  value={value ? `$${Number(value).toLocaleString('es-AR')}` : ''}
+                  onChange={e => set(e.target.value.replace(/\D/g, '').slice(0, 12))}
+                  placeholder="$"
+                  className="h-8 w-full rounded-sm border border-input bg-card px-2.5 text-xs text-foreground outline-none placeholder:text-muted-foreground focus:border-primary"
+                />
+              </div>
+            ))}
           </div>
         </div>
 
@@ -215,7 +239,7 @@ export function FilterPanel({
           {FEATURE_OPTIONS.map(({ value, label }) => (
             <div key={value} className="flex items-center gap-2.5">
               <Checkbox id={`feat-${value}`} checked={features.includes(value)} onCheckedChange={() => toggleFeature(value)} />
-              <label htmlFor={`feat-${value}`} className="cursor-pointer select-none text-sm text-foreground">{label}</label>
+              <label htmlFor={`feat-${value}`} className="cursor-pointer select-none text-[13px] text-[#475569]">{label}</label>
             </div>
           ))}
         </div>
@@ -225,7 +249,7 @@ export function FilterPanel({
         <button
           type="button"
           onClick={handleApply}
-          className="w-full rounded-lg bg-primary py-[10px] text-[13px] font-semibold text-white transition-colors hover:bg-primary-hover"
+          className="w-full rounded-md bg-primary py-[10px] text-[13px] font-semibold text-white transition-colors hover:bg-primary-hover"
         >
           Aplicar filtros
         </button>

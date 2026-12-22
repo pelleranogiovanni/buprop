@@ -292,6 +292,25 @@ it('HU-006.CA7 la comparación muestra una evaluación según las preferencias',
         ->assertJsonCount(2, 'structuredFit');
 });
 
+it('HU-006.CA7 cada tarjeta del comparador indica su ajuste con las preferencias', function () {
+    $all = searchListing(['operation_type' => 'rent', 'price' => 200000], ['bedrooms' => 2]);
+    $most = searchListing(['operation_type' => 'rent', 'price' => 400000], ['bedrooms' => 2]);
+    $few = searchListing(['operation_type' => 'rent', 'price' => 400000], ['bedrooms' => 1]);
+    $none = searchListing(['operation_type' => 'sale', 'price' => 400000], ['bedrooms' => 1]);
+    $tenant = tenantWithPreferences(['operation_type' => 'rent', 'max_price' => 250000, 'min_bedrooms' => 2]);
+
+    $alignments = fn (array $listings) => collect(
+        $this->get(route('compare', ['ids' => collect($listings)->pluck('listing_id')->implode(',')]))
+            ->viewData('page')['props']['properties']
+    )->pluck('alignment')->all();
+
+    expect($alignments([$all, $most]))->toBe([null, null]);
+
+    $this->actingAs($tenant);
+    expect($alignments([$all, $most, $few]))->toBe(['high', 'observations', 'partial'])
+        ->and($alignments([$none]))->toBe([null]);
+});
+
 // ── HU-007 Búsqueda por filtros ──────────────────────────────────────────────
 
 it('HU-007.CA1 filtra por tipo de operación', function () {
@@ -402,6 +421,23 @@ it('HU-008.CA1 interpreta "alquiler de 2 dormitorios en el centro hasta $200000"
             ->where('filters.neighborhood_id', $this->centro->neighborhood_id)
             ->has('listings.data', 1)
             ->where('listings.data.0.listing_id', $match->listing_id));
+});
+
+it('HU-008.CA1 entiende el precio con la moneda adelante', function (string $price) {
+    $this->get(route('properties.index', ['q' => "Casa en alquiler con 2 dormitorios, patio y hasta {$price}"]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('interpretation.source', 'rules')
+            ->where('filters.bedrooms', 2)
+            ->where('filters.max_price', 300000));
+})->with(['AR$ 300.000', 'AR$300000', 'ARS 300.000', '$300.000', '300 mil']);
+
+it('HU-007.CA3 informa el precio más alto publicado para la barra de precio', function () {
+    searchListing(['price' => 180000]);
+    searchListing(['price' => 450000]);
+    searchListing(['price' => 900000, 'availability_status' => 'reserved']);
+
+    $this->get(route('properties.index'))
+        ->assertInertia(fn (Assert $page) => $page->where('maxListedPrice', 450000));
 });
 
 it('HU-008.CA1 interpreta "casa en venta con patio y garaje"', function () {
@@ -686,6 +722,22 @@ it('HU-010.CA2 presenta precio, ubicación, dimensiones, ambientes, dormitorios,
             ->where('properties.0.conditions', 'Forma de pago: Transferencia')
             ->where('properties.0.availability_status', 'reserved')
             ->where('properties.0.availability_label', 'Reservada'));
+});
+
+it('HU-010.CA2 presenta patio, garaje, mascotas, grupo familiar y desde cuándo está disponible', function () {
+    $a = searchListing(['allows_pets' => true, 'allows_children' => false, 'available_from' => now()->addMonth()], ['has_patio' => true, 'has_garage' => false]);
+    $b = searchListing(['available_from' => null]);
+    $c = searchListing(['available_from' => null, 'availability_status' => 'reserved']);
+
+    $this->get(route('compare', ['ids' => "{$a->listing_id},{$b->listing_id},{$c->listing_id}"]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('properties.0.has_patio', true)
+            ->where('properties.0.has_garage', false)
+            ->where('properties.0.allows_pets', true)
+            ->where('properties.0.allows_children', false)
+            ->where('properties.0.available_from_label', now()->addMonth()->format('d/m/Y'))
+            ->where('properties.1.available_from_label', 'Inmediata')
+            ->where('properties.2.available_from_label', '—'));
 });
 
 it('HU-010.CA4 al pedir más de 3 propiedades muestra el mensaje de límite máximo y compara sólo 3', function () {

@@ -50,6 +50,12 @@ export function formatPrice(price: number | string, currency: string, operation?
     return `${symbol} ${formatted}${operation === 'rent' ? '/mes' : ''}`
 }
 
+export function formatArea(value: number | string | null | undefined): string {
+    const area = Number(value)
+    if (!Number.isFinite(area) || area <= 0) return ''
+    return `${new Intl.NumberFormat('es-AR', { maximumFractionDigits: 2 }).format(area)} m²`
+}
+
 export function formatDate(date?: string | null): string {
     if (!date) return '—'
     const parsed = new Date(date.length === 10 ? `${date}T00:00:00` : date)

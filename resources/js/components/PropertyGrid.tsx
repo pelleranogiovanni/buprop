@@ -9,6 +9,7 @@ interface Property {
   price: number
   currency: string
   property_type: string
+  title?: string | null
   address: string
   bedrooms: number
   bathrooms: number
@@ -64,13 +65,8 @@ export function PropertyGrid({ listings }: PropertyGridProps) {
 
   return (
     <div className="space-y-8">
-      {/* Page info */}
-      <p className="text-sm text-muted-foreground">
-        Página {listings?.current_page || 1} de {listings?.last_page || 1}
-      </p>
-
       {/* Property Grid */}
-      <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-x-5 gap-y-6 sm:grid-cols-2 xl:grid-cols-3">
         {listings.data.map((property) => (
           <PropertyCard key={property.listing_id} property={property} showCompare />
         ))}
@@ -78,9 +74,10 @@ export function PropertyGrid({ listings }: PropertyGridProps) {
 
       {/* Pagination */}
       {listings?.last_page > 1 && (
-        <div className="flex items-center justify-center gap-2 pt-8">
-          {listings?.links?.map((link, index) => {
-            if (link.label.includes('Previous')) {
+        <div className="flex items-center flex-wrap justify-center gap-2 pt-8">
+          {listings?.links?.map((link, index, links) => {
+            // Laravel manda siempre "anterior" primero y "siguiente" último; el texto depende del idioma.
+            if (index === 0) {
               return (
                 <Button
                   key={index}
@@ -91,7 +88,7 @@ export function PropertyGrid({ listings }: PropertyGridProps) {
                   className="h-10 w-10 p-0"
                 >
                   {link.url ? (
-                    <Link href={link.url} preserveState>
+                    <Link href={link.url} preserveState aria-label="Página anterior">
                       <ChevronLeft className="w-4 h-4" />
                     </Link>
                   ) : (
@@ -101,7 +98,7 @@ export function PropertyGrid({ listings }: PropertyGridProps) {
               )
             }
             
-            if (link.label.includes('Next')) {
+            if (index === links.length - 1) {
               return (
                 <Button
                   key={index}
@@ -112,7 +109,7 @@ export function PropertyGrid({ listings }: PropertyGridProps) {
                   className="h-10 w-10 p-0"
                 >
                   {link.url ? (
-                    <Link href={link.url} preserveState>
+                    <Link href={link.url} preserveState aria-label="Página siguiente">
                       <ChevronRight className="w-4 h-4" />
                     </Link>
                   ) : (

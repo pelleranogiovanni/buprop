@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { Head, Link, router, usePage } from '@inertiajs/react'
-import { AlertTriangle, ArrowLeft, Scale, SlidersHorizontal, Sparkles, Trash2 } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, Layers, Scale, SlidersHorizontal, Sparkles, Trash2 } from 'lucide-react'
 import { PublicHeader } from '@/components/PublicHeader'
 import { AuthenticatedHeader } from '@/components/AuthenticatedHeader'
 import { PublicFooter } from '@/components/PublicFooter'
 import { ComparisonPropertyCard } from '@/components/ComparisonPropertyCard'
 import { ComparisonTable, type ComparedProperty, type FitRow } from '@/components/ComparisonTable'
-import { ComparisonBar } from '@/components/ComparisonBar'
 import { ComparisonPreferencesCard } from '@/components/ComparisonPreferencesCard'
 import { ComparisonPreferencesCta, type PreferencesCtaVariant } from '@/components/ComparisonPreferencesCta'
 import { ComparisonAiAnalysis, type AiAnalysis } from '@/components/ComparisonAiAnalysis'
@@ -22,6 +21,11 @@ interface ComparePageProps {
   preferences?: { chips: string[] } | null
   [key: string]: unknown
 }
+
+const CONTAINER = 'mx-auto w-full max-w-[1248px] px-6'
+
+const OUTLINE_ACTION =
+  'flex items-center gap-1.5 rounded-md border bg-card px-4 py-[9px] text-[13px] text-[#475569] transition-colors hover:bg-muted'
 
 function getXsrfToken(): string {
   const match = document.cookie.match(/XSRF-TOKEN=([^;]+)/)
@@ -166,31 +170,58 @@ export default function Compare() {
       <div className="flex min-h-screen flex-col bg-background">
         {header}
 
-        <div className="mx-auto w-full max-w-screen-xl flex-1 px-6 py-8 pb-28">
-          {/* Page header */}
-          <div className="mb-6 flex items-center justify-between">
-            <div>
-              <Button variant="ghost" size="sm" className="-ml-2 mb-2" asChild>
-                <Link href="/properties">
-                  <ArrowLeft className="mr-1.5 h-4 w-4" />
-                  Volver a resultados
-                </Link>
-              </Button>
-              <h1 className="text-2xl font-bold text-foreground">
-                Comparación de propiedades
-              </h1>
-              <p className="mt-0.5 text-sm text-muted-foreground">
-                Comparando {properties.length} de {maxProperties} propiedades
-              </p>
-            </div>
-            <Button variant="secondary" size="sm" onClick={clearCompare}>
-              Limpiar comparación
-            </Button>
+        {/* Navegación */}
+        <div className="border-b border-border bg-card">
+          <div className={`${CONTAINER} flex flex-wrap items-center justify-between gap-3 py-3.5`}>
+            <nav aria-label="Ruta de navegación" className="flex items-center gap-1.5 text-[13px] text-muted-foreground">
+              <Link href="/" className="transition-colors hover:text-foreground">Inicio</Link>
+              <span aria-hidden="true">/</span>
+              <Link href="/properties" className="transition-colors hover:text-foreground">Propiedades</Link>
+              <span aria-hidden="true">/</span>
+              <span aria-current="page" className="font-medium text-foreground">Comparación</span>
+            </nav>
+            <Link
+              href="/properties"
+              className="flex items-center gap-[5px] rounded-md border border-border bg-card px-3.5 py-[7px] text-[13px] font-medium text-[#475569] transition-colors hover:bg-muted"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              Volver a resultados
+            </Link>
           </div>
+        </div>
 
+        {/* Encabezado */}
+        <div className="border-b border-border bg-card">
+          <div className={`${CONTAINER} flex flex-wrap items-center justify-between gap-4 py-8`}>
+            <div className="flex flex-col gap-2.5">
+              <h1 className="text-2xl font-bold leading-tight text-foreground">Comparación de propiedades</h1>
+              <p className="text-sm text-[#475569]">
+                Compará hasta tres propiedades seleccionadas y revisá sus características principales.
+              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                {aiEnabled && (
+                  <span className="flex items-center gap-[5px] rounded-full bg-[#ECFDF5] px-3 py-1 text-xs font-medium text-[#059669]">
+                    <Sparkles className="h-3 w-3" />
+                    Preferencias aplicadas
+                  </span>
+                )}
+                <span className="flex items-center gap-[5px] rounded-full bg-[#EFF6FF] px-3 py-1 text-xs font-medium text-[#1D4ED8]">
+                  <Layers className="h-3 w-3" />
+                  {properties.length === 1 ? '1 propiedad seleccionada' : `${properties.length} propiedades seleccionadas`}
+                </span>
+              </div>
+            </div>
+            <button type="button" onClick={clearCompare} className={`${OUTLINE_ACTION} border-[#94A3B8]`}>
+              <Trash2 className="h-3.5 w-3.5" />
+              Limpiar comparación
+            </button>
+          </div>
+        </div>
+
+        <main className={`${CONTAINER} flex flex-1 flex-col gap-10 py-10`}>
           {/* Más de 3 propiedades pedidas (HU-010 CA4) */}
           {limitMessage && (
-            <div role="alert" className="mb-6 flex items-start gap-3 rounded-md border border-amber-200 bg-amber-50 px-5 py-3.5">
+            <div role="alert" className="flex items-start gap-3 rounded-md border border-amber-200 bg-amber-50 px-5 py-3.5">
               <AlertTriangle className="mt-0.5 h-[18px] w-[18px] shrink-0 text-amber-600" />
               <p className="text-sm text-amber-800">
                 {limitMessage} Se muestran las primeras {maxProperties}.
@@ -198,35 +229,14 @@ export default function Compare() {
             </div>
           )}
 
-          {/* Preferencias (interesado con preferencias) o info banner base */}
-          {aiEnabled && preferences ? (
-            <ComparisonPreferencesCard chips={preferences.chips} />
-          ) : (
-            <div className="mb-6 flex items-start gap-3 rounded-md border border-blue-200 bg-blue-50 px-5 py-3.5">
-              <svg className="mt-0.5 h-[18px] w-[18px] shrink-0 text-blue-500" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
-                <circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" />
-              </svg>
-              <div>
-                <p className="text-sm font-semibold text-blue-800">Comparación de propiedades</p>
-                <p className="text-[13px] text-blue-500">
-                  Analizá las características de cada propiedad para tomar una mejor decisión. Podés quitar y agregar propiedades.
-                </p>
-              </div>
-            </div>
-          )}
+          {aiEnabled && preferences && <ComparisonPreferencesCard chips={preferences.chips} />}
 
-          {/* Property cards */}
-          <div className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {properties.map(p => (
-              <ComparisonPropertyCard
-                key={p.listing_id}
-                property={p}
-                onRemove={removeFromCompare}
-              />
+              <ComparisonPropertyCard key={p.listing_id} property={p} onRemove={removeFromCompare} />
             ))}
           </div>
 
-          {/* Comparison table */}
           {properties.length >= 2 ? (
             <ComparisonTable properties={properties} fit={showAi ? fit ?? undefined : undefined} />
           ) : (
@@ -238,63 +248,46 @@ export default function Compare() {
           {/* Sin preferencias cargadas (Fig. 16) */}
           {ctaVariant && <ComparisonPreferencesCta variant={ctaVariant} />}
 
-          {!aiEnabled && (
-            <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-6">
-              <div className="flex flex-wrap items-center gap-3">
-                <Button variant="outline" asChild>
-                  <Link href="/properties">
-                    <ArrowLeft className="mr-1.5 h-4 w-4" />
-                    Volver a resultados
-                  </Link>
-                </Button>
-                <Button variant="outline" onClick={clearCompare}>
-                  <Trash2 className="mr-1.5 h-4 w-4" />
+          {/* Análisis asistido por IA (interesado con preferencias, Fig. 17) */}
+          {showAi && <ComparisonAiAnalysis analysis={analysis} loading={loading} />}
+        </main>
+
+        {/* Acciones */}
+        <div className="border-t border-border bg-card">
+          <div className={`${CONTAINER} flex flex-wrap items-center justify-between gap-3 py-6`}>
+            <div className="flex flex-wrap items-center gap-3">
+              <Link href="/properties" className={`${OUTLINE_ACTION} border-border font-medium`}>
+                <ArrowLeft className="h-3.5 w-3.5" />
+                Volver a resultados
+              </Link>
+              {!aiEnabled && (
+                <button type="button" onClick={clearCompare} className={`${OUTLINE_ACTION} border-[#94A3B8]`}>
+                  <Trash2 className="h-3.5 w-3.5" />
                   Limpiar comparación
-                </Button>
-              </div>
-              {ctaVariant && (
-                <Button asChild>
-                  <Link href={ctaVariant === 'guest' ? '/register' : '/preferences'}>
-                    <SlidersHorizontal className="mr-1.5 h-4 w-4" />
-                    {ctaVariant === 'guest' ? 'Crear cuenta y cargar preferencias' : 'Cargar preferencias'}
-                  </Link>
-                </Button>
+                </button>
               )}
             </div>
-          )}
-
-          {/* Análisis asistido por IA (interesado con preferencias) */}
-          {showAi && (
-            <>
-              <div className="mt-8">
-                <ComparisonAiAnalysis analysis={analysis} loading={loading} />
-              </div>
-
-              <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-6">
-                <Button variant="outline" asChild>
-                  <Link href="/properties">
-                    <ArrowLeft className="mr-1.5 h-4 w-4" />
-                    Volver a resultados
-                  </Link>
-                </Button>
-                {analysis?.recommended_listing_id && (
-                  <Button asChild>
-                    <Link href={`/properties/${analysis.recommended_listing_id}`}>
-                      <Sparkles className="mr-1.5 h-4 w-4" />
-                      Ver propiedad recomendada
-                    </Link>
-                  </Button>
-                )}
-              </div>
-            </>
-          )}
+            {ctaVariant && (
+              <Button asChild>
+                <Link href={ctaVariant === 'guest' ? '/register' : '/preferences'}>
+                  <SlidersHorizontal className="h-3.5 w-3.5" />
+                  {ctaVariant === 'guest' ? 'Crear cuenta y cargar preferencias' : 'Cargar preferencias'}
+                </Link>
+              </Button>
+            )}
+            {showAi && analysis?.recommended_listing_id && (
+              <Button asChild>
+                <Link href={`/properties/${analysis.recommended_listing_id}`}>
+                  <Sparkles className="h-3.5 w-3.5" />
+                  Ver propiedad recomendada
+                </Link>
+              </Button>
+            )}
+          </div>
         </div>
 
         <PublicFooter />
       </div>
-
-      {/* Sticky comparison bar — in compare mode (no "compare" button) */}
-      <ComparisonBar mode="compare" />
     </>
   )
 }

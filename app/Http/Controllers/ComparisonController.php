@@ -31,7 +31,7 @@ class ComparisonController extends Controller
         $aiEnabled = $preference !== null;
 
         return Inertia::render('Compare', [
-            'properties' => $this->comparisonService->compare($ids),
+            'properties' => $this->comparisonService->compare($ids, $preference),
             'maxProperties' => PropertyComparisonService::MAX_PROPERTIES,
             'limitMessage' => $limitReached ? PropertyComparisonService::LIMIT_MESSAGE : null,
             'aiEnabled' => $aiEnabled,
