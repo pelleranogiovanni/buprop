@@ -6,11 +6,14 @@ use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use RuntimeException;
 
 class UserSeeder extends Seeder
 {
     public function run(): void
     {
+        $password = Hash::make($this->demoPassword());
+
         // Get Villa Ángela city ID
         $villaAngelaCityId = DB::table('cities')->where('name', 'Villa Ángela')->first()->city_id;
         
@@ -18,7 +21,7 @@ class UserSeeder extends Seeder
         $admin = User::create([
             'name' => 'Admin Sistema',
             'email' => 'admin@buprop.com',
-            'password' => Hash::make('password'),
+            'password' => $password,
             'phone' => '+54 364 1234-5678',
             'city_id' => $villaAngelaCityId,
             'occupation' => 'Administrador del Sistema',
@@ -32,7 +35,7 @@ class UserSeeder extends Seeder
         $owner = User::create([
             'name' => 'María Propietaria',
             'email' => 'maria@example.com',
-            'password' => Hash::make('password'),
+            'password' => $password,
             'phone' => '+54 364 2345-6789',
             'city_id' => $villaAngelaCityId,
             'birth_date' => '1980-05-15',
@@ -48,7 +51,7 @@ class UserSeeder extends Seeder
         $agency = User::create([
             'name' => 'Carlos Inmobiliaria',
             'email' => 'carlos@inmobiliaria.com',
-            'password' => Hash::make('password'),
+            'password' => $password,
             'phone' => '+54 364 3456-7890',
             'city_id' => $villaAngelaCityId,
             'birth_date' => '1975-08-22',
@@ -67,18 +70,21 @@ class UserSeeder extends Seeder
             [
                 'name' => 'Juan Inquilino',
                 'email' => 'juan@example.com',
+                'phone' => '+54 364 4567-8901',
                 'occupation' => 'Desarrollador de Software',
                 'birth_date' => '1990-03-10',
             ],
             [
                 'name' => 'Ana Buscadora',
                 'email' => 'ana@example.com',
+                'phone' => '+54 364 5678-9012',
                 'occupation' => 'Profesora',
                 'birth_date' => '1985-11-28',
             ],
             [
                 'name' => 'Luis Estudiante',
                 'email' => 'luis@example.com',
+                'phone' => '+54 364 6789-0123',
                 'occupation' => 'Estudiante Universitario',
                 'birth_date' => '1998-07-03',
             ],
@@ -88,8 +94,8 @@ class UserSeeder extends Seeder
             $tenant = User::create([
                 'name' => $tenantData['name'],
                 'email' => $tenantData['email'],
-                'password' => Hash::make('password'),
-                'phone' => '+54 364 ' . fake()->numerify('####-####'),
+                'password' => $password,
+                'phone' => $tenantData['phone'],
                 'city_id' => $villaAngelaCityId,
                 'birth_date' => $tenantData['birth_date'],
                 'occupation' => $tenantData['occupation'],
@@ -99,5 +105,19 @@ class UserSeeder extends Seeder
             $tenant->assignRole('tenant');
             $tenant->markEmailAsVerified();
         }
+    }
+
+    /**
+     * En local es "password". En producción el sitio es público, así que hay que definirla.
+     */
+    private function demoPassword(): string
+    {
+        $password = (string) config('buprop.demo_password');
+
+        if (app()->isProduction() && mb_strlen($password) < 12) {
+            throw new RuntimeException('Definí BUPROP_DEMO_PASSWORD (12 caracteres o más) antes de cargar los usuarios de prueba.');
+        }
+
+        return $password !== '' ? $password : 'password';
     }
 }

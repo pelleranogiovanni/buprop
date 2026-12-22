@@ -174,6 +174,12 @@ docker compose -f docker-compose.dev.yml down   # apaga la BD
 
 ---
 
+## Despliegue
+
+Guía paso a paso del VPS y GitHub Actions: [docs/despliegue.md](docs/despliegue.md).
+
+---
+
 ## Demo
 
 🔗 **Demo online:** _(próximamente)_
