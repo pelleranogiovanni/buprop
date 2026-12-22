@@ -163,14 +163,15 @@ Tras correr los seeders, podés ingresar con cualquiera de estos usuarios (contr
 
 ## Comandos útiles
 
-Son para el **entorno local** y se corren en PowerShell, desde la raíz del proyecto.
+Son para el **entorno local** y se corren en PowerShell, desde la raíz del proyecto. Para el servidor, ver [Comandos en el VPS](#comandos-en-el-vps).
 
 ### Docker: base de datos, Redis y Mailpit
 
 ```powershell
 docker compose -f docker-compose.dev.yml up -d                    # levanta PostgreSQL, Redis y Mailpit
 docker compose -f docker-compose.dev.yml up -d buprop-mailpit     # levanta solo Mailpit
-docker compose -f docker-compose.dev.yml ps                       # estado de los contenedores
+docker compose -f docker-compose.dev.yml ps                       # estado de los contenedores de BuProp
+docker ps                                                         # todos los contenedores corriendo en la máquina
 docker compose -f docker-compose.dev.yml logs -f buprop-db        # logs de un servicio (Ctrl+C para salir)
 docker compose -f docker-compose.dev.yml stop                     # detiene todo
 docker compose -f docker-compose.dev.yml down                     # elimina los contenedores; los datos de la BD se conservan
@@ -194,7 +195,7 @@ Los correos son temporales: se pierden al detener Mailpit.
 
 ### Regenerar la base de datos local
 
-> ⚠️ **Solo en local, nunca en el VPS.** `migrate:fresh` elimina **todas las tablas y sus datos** antes de volver a crearlas. Ante la duda, `php artisan db:show` muestra a qué base está conectada la app.
+> ⚠️ `migrate:fresh` elimina **todas las tablas y sus datos** antes de volver a crearlas. Usarlo solo en local o en el [VPS de demo](#comandos-en-el-vps), nunca en una base con datos reales. Ante la duda, `php artisan db:show` muestra a qué base está conectada la app.
 
 ```powershell
 php artisan migrate:fresh --seed            # borra todo, recrea las tablas y carga los datos de ejemplo
@@ -248,6 +249,51 @@ Get-Content storage/logs/laravel.log -Tail 50 -Wait    # sigue el log en vivo (C
 ## Despliegue
 
 Guía paso a paso del VPS y GitHub Actions: [docs/despliegue.md](docs/despliegue.md).
+
+### Comandos en el VPS
+
+En el VPS la app corre dentro de un contenedor: a los comandos de Laravel se les antepone `docker compose exec -u www-data app`. Se corren por SSH, siempre desde la carpeta de BuProp, porque el servidor también aloja otros proyectos:
+
+```bash
+cd /var/www/html/buprop
+```
+
+**Ver los contenedores**
+
+```bash
+docker compose ps                     # solo los de BuProp
+docker ps                             # todos los que están corriendo en el VPS, incluidos los de otros proyectos
+docker compose logs --tail 100 app    # últimos logs de la app
+```
+
+**Limpiar caché y configuración**
+
+```bash
+# Solo los datos en caché
+docker compose exec -u www-data app php artisan cache:clear
+
+# Todo. El reinicio vuelve a generar la caché de configuración, rutas y vistas
+docker compose exec -u www-data app php artisan optimize:clear
+docker compose restart app
+```
+
+Si cambió el `.env`, limpiar la caché no alcanza. Hay que recrear el contenedor:
+
+```bash
+docker compose up -d --force-recreate --wait app
+```
+
+**Regenerar la base de datos**
+
+> ⚠️ Borra **todos los datos** del sitio, incluidas las cuentas y publicaciones creadas a mano. Se puede usar porque hoy el VPS es un entorno de prueba y demo; si pasa a tener datos reales, no correrlo.
+
+```bash
+docker compose exec -u www-data app php artisan migrate:fresh --seed --force
+```
+
+Los usuarios son los [de prueba](#usuarios-de-prueba), pero con la contraseña definida en `BUPROP_DEMO_PASSWORD` en el `.env` del VPS. El `DemoSeeder` opcional no funciona ahí: usa Faker, que solo se instala en desarrollo.
+
+Las migraciones pendientes se corren solas en cada despliegue. Mailpit y los tests son solo para el entorno local.
 
 ---
 
