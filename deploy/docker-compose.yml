@@ -1,0 +1,65 @@
+# BuProp en producción: app + PostgreSQL, aislados del resto del VPS.
+# Va en /var/www/html/buprop junto al .env. Ver docs/despliegue.md.
+name: buprop
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  app:
+    # El workflow etiqueta como :prod la versión que despliega.
+    image: ${APP_IMAGE:-ghcr.io/pelleranogiovanni/buprop:prod}
+    container_name: buprop-app
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${APP_PORT:-8084}:80" # sólo lo alcanza el nginx del host
+    env_file: .env
+    environment:
+      DB_CONNECTION: pgsql
+      DB_HOST: db
+      DB_PORT: "5432"
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - storage:/var/www/html/storage # fotos, auditoría y logs
+    networks: [buprop]
+    mem_limit: 1g
+    logging: *logging
+
+  db:
+    image: postgres:15-alpine
+    container_name: buprop-prod-db
+    restart: unless-stopped
+    # Sin "ports": la base sólo existe dentro de la red de BuProp.
+    environment:
+      POSTGRES_DB: ${DB_DATABASE:?falta DB_DATABASE en el .env}
+      POSTGRES_USER: ${DB_USERNAME:?falta DB_USERNAME en el .env}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?falta DB_PASSWORD en el .env}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    networks: [buprop]
+    mem_limit: 512m
+    healthcheck:
+      # Por TCP: durante la inicialización Postgres sólo atiende por socket.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    logging: *logging
+
+volumes:
+  db-data:
+  storage:
+
+networks:
+  buprop:
+    driver: bridge
+    ipam:
+      config:
+        # Fuera de 172.16.0.0/12 a propósito: en el VPS ese rango tiene permitido
+        # llegar al Postgres del host, que es de otros proyectos.
+        - subnet: ${BUPROP_SUBNET:-10.84.0.0/24}

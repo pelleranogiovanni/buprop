@@ -1,0 +1,62 @@
+# Imagen de producción de BuProp: Apache + PHP 8.4 con el frontend ya compilado.
+# El Dockerfile de la raíz sigue siendo el de desarrollo.
+
+FROM php:8.4-apache AS base
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends curl unzip libpq-dev libzip-dev \
+    && docker-php-ext-install -j"$(nproc)" pdo_pgsql bcmath zip \
+    && (php -m | grep -qi opcache || docker-php-ext-install opcache) \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /var/www/html
+
+# ---------- Dependencias PHP ----------
+FROM base AS vendor
+
+COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
+ENV COMPOSER_ALLOW_SUPERUSER=1
+
+COPY composer.json composer.lock ./
+RUN composer install --no-dev --no-scripts --no-autoloader --no-interaction --prefer-dist
+
+COPY . .
+RUN mkdir -p bootstrap/cache storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs \
+    && composer dump-autoload --no-dev --optimize
+
+# ---------- Frontend ----------
+# Se compila sobre la etapa con PHP: el plugin de Wayfinder ejecuta `php artisan`
+# para generar resources/js/routes y resources/js/actions, que no están en git.
+FROM vendor AS frontend
+
+COPY --from=node:22-bookworm-slim /usr/local/bin/node /usr/local/bin/node
+COPY --from=node:22-bookworm-slim /usr/local/lib/node_modules /usr/local/lib/node_modules
+RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
+    && ln -s ../lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx
+
+RUN npm ci --no-audit --no-fund
+RUN npm run build
+
+# ---------- Imagen final ----------
+FROM base AS production
+
+RUN a2enmod rewrite headers expires
+
+COPY docker/prod/apache.conf /etc/apache2/sites-available/000-default.conf
+COPY docker/prod/mpm.conf /etc/apache2/conf-enabled/zz-buprop.conf
+COPY docker/prod/php.ini /usr/local/etc/php/conf.d/zz-buprop.ini
+COPY --chmod=755 docker/prod/entrypoint.sh /usr/local/bin/buprop-entrypoint
+
+COPY --from=vendor /var/www/html ./
+COPY --from=frontend /var/www/html/public/build ./public/build
+
+RUN ln -s /var/www/html/storage/app/public public/storage \
+    && chown -R www-data:www-data storage bootstrap/cache
+
+HEALTHCHECK --interval=15s --timeout=5s --start-period=60s --retries=5 \
+    CMD curl -fsS -o /dev/null http://127.0.0.1/up || exit 1
+
+EXPOSE 80
+
+ENTRYPOINT ["buprop-entrypoint"]
+CMD ["apache2-foreground"]
