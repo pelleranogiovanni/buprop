@@ -55,12 +55,9 @@ class ComparisonAiService
             }
 
             $raw = $response->json('response');
-            $decoded = is_array($raw) ? $raw : $this->decodeJson((string) $raw);
+            $decoded = Ollama::decodeJson($raw);
 
-            $normalized = $this->comparisonService->normalizeAiAnalysis(
-                is_array($decoded) ? $decoded : null,
-                $fit
-            );
+            $normalized = $this->comparisonService->normalizeAiAnalysis($decoded, $fit);
 
             if ($normalized === null) {
                 Log::warning('Ollama comparison analysis returned an invalid answer: '.Str::limit((string) json_encode($raw), 300));
@@ -93,37 +90,6 @@ class ComparisonAiService
             (string) $preference->updated_at,
             $fit,
         ]));
-    }
-
-    /**
-     * Decodifica el JSON devuelto por la IA, tolerando bloques markdown (```json ... ```)
-     * o texto adicional alrededor del objeto JSON.
-     */
-    private function decodeJson(string $raw): ?array
-    {
-        $clean = trim($raw);
-
-        // Quitar fences de markdown si existen.
-        $clean = preg_replace('/^```(?:json)?\s*/i', '', $clean);
-        $clean = preg_replace('/\s*```$/', '', $clean);
-        $clean = trim($clean);
-
-        $decoded = json_decode($clean, true);
-        if (is_array($decoded)) {
-            return $decoded;
-        }
-
-        // Último recurso: extraer desde la primera { hasta la última }.
-        $start = strpos($clean, '{');
-        $end = strrpos($clean, '}');
-        if ($start !== false && $end !== false && $end > $start) {
-            $decoded = json_decode(substr($clean, $start, $end - $start + 1), true);
-            if (is_array($decoded)) {
-                return $decoded;
-            }
-        }
-
-        return null;
     }
 
     private function systemPrompt(): string

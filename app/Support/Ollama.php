@@ -85,4 +85,37 @@ class Ollama
     {
         return str_contains((string) parse_url($url, PHP_URL_HOST), 'ollama.com');
     }
+
+    /**
+     * Decodifica el JSON que devuelve la IA. Ollama Cloud puede no respetar
+     * "format" y envolverlo en un bloque markdown (```json ... ```) o agregarle
+     * texto alrededor: se toma lo que va de la primera { a la última }.
+     *
+     * @return array<string, mixed>|null
+     */
+    public static function decodeJson(mixed $raw): ?array
+    {
+        if (is_array($raw)) {
+            return $raw;
+        }
+
+        if (! is_string($raw)) {
+            return null;
+        }
+
+        $decoded = json_decode($raw, true);
+        if (is_array($decoded)) {
+            return $decoded;
+        }
+
+        $start = strpos($raw, '{');
+        $end = strrpos($raw, '}');
+        if ($start === false || $end === false || $end < $start) {
+            return null;
+        }
+
+        $decoded = json_decode(substr($raw, $start, $end - $start + 1), true);
+
+        return is_array($decoded) ? $decoded : null;
+    }
 }
