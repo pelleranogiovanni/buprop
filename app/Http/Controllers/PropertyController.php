@@ -61,6 +61,7 @@ class PropertyController extends Controller
                 'source'     => $interpretation['source'],
                 'examples'   => $interpretation['understood'] ? [] : SearchCatalog::NATURAL_LANGUAGE_EXAMPLES,
             ] : null,
+            'maxListedPrice' => (float) Listing::available()->max('price'),
             'hasPreferences' => $preference !== null,
             'sorts'          => SearchCatalog::SORTS,
             'auth'           => [

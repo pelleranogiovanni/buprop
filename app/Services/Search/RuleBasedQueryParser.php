@@ -53,7 +53,8 @@ class RuleBasedQueryParser
             $criteria['min_m2'] = (int) $m[1];
         }
 
-        $amount = '\$?\s*([\d.,]+)\s*(mil|k|millon(es)?|m)?\b';
+        // El importe puede venir con la moneda adelante: "$300.000", "AR$ 300.000", "ARS 300000".
+        $amount = '(?:ar\$|ars|\$)?\s*([\d.,]+)\s*(mil|k|millon(es)?|m)?\b';
         if (preg_match("/\\b(hasta|maximo|menos de|no mas de|tope( de)?)\\s*(de\\s*)?{$amount}/u", $text, $m)) {
             $criteria['max_price'] = $this->toAmount($m[4], $m[5] ?? '');
         }

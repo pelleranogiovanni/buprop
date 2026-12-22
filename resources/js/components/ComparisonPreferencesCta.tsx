@@ -17,7 +17,7 @@ export function ComparisonPreferencesCta({ variant }: ComparisonPreferencesCtaPr
     : "Ya podés comparar estas propiedades con sus datos principales. Si cargás tus preferencias de búsqueda, BuProp puede ayudarte a comparar mejor cuáles se ajustan a lo que estás buscando."
 
   return (
-    <div className="mt-8 flex flex-col gap-6 rounded-[12px] border border-[#BFDBFE] bg-[#F0F7FF] px-8 py-7 sm:flex-row sm:items-center sm:gap-8">
+    <div className="flex flex-col gap-6 rounded-[12px] border border-[#BFDBFE] bg-[#F0F7FF] px-8 py-7 sm:flex-row sm:items-center sm:gap-8">
       <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#DBEAFE]">
         <Sparkles className="h-5 w-5 text-[#1D4ED8]" />
       </div>

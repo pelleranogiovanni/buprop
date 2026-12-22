@@ -10,7 +10,7 @@ export function ComparisonPreferencesCard({ chips, editUrl = "/preferences" }: C
   if (chips.length === 0) return null
 
   return (
-    <div className="mb-6 flex flex-col gap-3 rounded-[12px] border border-border bg-card p-[18px] sm:px-6">
+    <div className="flex flex-col gap-3 rounded-[12px] border border-border bg-card p-[18px] sm:px-6">
       <div className="flex items-center justify-between gap-3">
         <span className="text-[14px] font-semibold text-[#0F172A]">
           Tus preferencias usadas para esta comparación
@@ -34,6 +34,10 @@ export function ComparisonPreferencesCard({ chips, editUrl = "/preferences" }: C
           </span>
         ))}
       </div>
+
+      <p className="text-xs leading-[1.4] text-muted-foreground">
+        Estas preferencias se usan como referencia para el análisis asistido. Podés modificarlas cuando quieras.
+      </p>
     </div>
   )
 }

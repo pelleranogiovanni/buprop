@@ -43,11 +43,12 @@ class PropertyComparisonService
     /**
      * Datos objetivos de cada propiedad para la comparación (HU-010 CA2), en el
      * orden pedido. Sólo publicaciones aprobadas; la disponibilidad se muestra.
+     * Con preferencias, cada una lleva además su ajuste general (Fig. 17).
      *
      * @param  array<int, string>  $ids
      * @return array<int, array<string, mixed>>
      */
-    public function compare(array $ids): array
+    public function compare(array $ids, ?SearchPreference $preference = null): array
     {
         $ids = array_slice($ids, 0, self::MAX_PROPERTIES);
 
@@ -60,9 +61,37 @@ class PropertyComparisonService
             ->whereIn('listing_id', $ids)
             ->get()
             ->sortBy(fn (Listing $listing) => array_search($listing->listing_id, $ids, true))
-            ->map(fn (Listing $listing) => $this->present($listing))
+            ->map(fn (Listing $listing) => [
+                ...$this->present($listing),
+                'alignment' => $preference ? $this->alignment($listing, $preference) : null,
+            ])
             ->values()
             ->all();
+    }
+
+    /**
+     * Etiqueta de la tarjeta según los criterios cargados que cumple la propiedad:
+     * todos = "high", al menos dos tercios = "observations", menos = "partial".
+     */
+    private function alignment(Listing $listing, SearchPreference $preference): ?string
+    {
+        $matches = $this->buildFit(collect([$listing]), $preference)[0]['match_count'];
+        $total = count(array_filter([
+            $preference->operation_type,
+            $preference->property_type,
+            $preference->max_price,
+            $preference->min_bedrooms,
+            $preference->needs_patio,
+            $preference->needs_garage,
+            $preference->requires_pets_allowed,
+        ]));
+
+        return match (true) {
+            $matches === 0 => null,
+            $matches === $total => 'high',
+            $matches * 3 >= $total * 2 => 'observations',
+            default => 'partial',
+        };
     }
 
     /**
@@ -88,6 +117,10 @@ class PropertyComparisonService
             'bathrooms'           => $property->bathrooms,
             'covered_m2'          => $property->covered_m2,
             'total_m2'            => $property->total_m2,
+            'has_patio'           => (bool) $property->has_patio,
+            'has_garage'          => (bool) $property->has_garage,
+            'allows_pets'         => (bool) $listing->allows_pets,
+            'allows_children'     => (bool) $listing->allows_children,
             'requirements'        => $listing->requirementsText(),
             'conditions'          => $listing->conditionsText(),
             'availability_status' => $listing->availability_status,
@@ -95,8 +128,21 @@ class PropertyComparisonService
             'publisher_name'      => $publisher->hasRole('agency') && $publisher->business_name
                 ? $publisher->business_name
                 : $publisher->name,
+            'available_from_label' => $this->availableFromLabel($listing),
             'cover_image'         => $property->coverImage?->url,
         ];
+    }
+
+    /** "Inmediata" sólo si está disponible y sin fecha futura; reservada o no disponible, la fecha cargada o "—". */
+    private function availableFromLabel(Listing $listing): string
+    {
+        $date = $listing->available_from;
+
+        if ($listing->availability_status === 'available' && ($date === null || $date->lte(today()))) {
+            return 'Inmediata';
+        }
+
+        return $date?->isFuture() ? $date->format('d/m/Y') : '—';
     }
 
     /**
